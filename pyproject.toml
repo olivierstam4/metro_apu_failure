@@ -24,4 +24,26 @@ dev = [
     "ipykernel>=7.4.0",
     "matplotlib>=3.11.2",
     "nbstripout>=0.9.2",
+    "ruff>=0.17.6",
 ]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # basic style problems
+    "F",    # unused imports and variables, undefined names
+    "I",    # consistent import order
+    "B",    # likely bugs
+    "UP",   # modern syntax for Python
+    "SIM",  # flake8-simplify
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["metro_apu_failure"]
+
+[tool.ruff.format]
+quote-style = "double"
