@@ -1,4 +1,3 @@
-import pytest
 from metro_apu_failure.pytest_simplefunc import foo
 
 
