@@ -7,4 +7,4 @@ mlruns/
 .DS_Store
 .vscode/
 /notebooks
-.coverage/
+.coverage
