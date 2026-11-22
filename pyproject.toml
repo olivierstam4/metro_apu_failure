@@ -1,0 +1,27 @@
+[project]
+name = "metro-apu-failure"
+version = "0.1.0"
+description = "ML model to predict APU failures in metro trains"
+readme = "README.md"
+authors = [
+    { name = "Olivier Stam", email = "olivier.j.m.stam@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=3.1.1",
+    "pyarrow>=26.0.1",
+]
+
+[project.scripts]
+metro-apu-failure = "metro_apu_failure:main"
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "nbstripout>=0.9.2",
+]

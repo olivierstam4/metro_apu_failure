@@ -1,0 +1,8 @@
+data/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+mlruns/
+.DS_Store
+.vscode/
