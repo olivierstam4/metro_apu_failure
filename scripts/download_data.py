@@ -19,10 +19,6 @@ def sha256_checker(path: Path) -> str:
 def main() -> None:
     if CSV_PATH.exists():
         print(f"{CSV_PATH} already exists, skipping download.")
-        if sha256_checker(ZIP_PATH) != SHA256:
-            raise ValueError(f"Checksum mismatch for {ZIP_PATH}")
-        else:
-            print("Checksum for zip is valid.")
         return
 
     RAW_DATA_PATH.mkdir(parents=True, exist_ok=True)
@@ -36,12 +32,10 @@ def main() -> None:
         raise ValueError(f"Checksum mismatch: expected {SHA256}, got {checksum}")
     print("Downloaded file is valid.")
 
+    tmp_path = CSV_PATH.with_suffix(".csv.tmp")
     with zipfile.ZipFile(ZIP_PATH) as zf:
-        CSV_PATH.write_bytes(
-            zf.read(CSV_IN_ZIP)
-        )  # avoid extracting the whole zip file (skip pdf)
+        tmp_path.write_bytes(zf.read(CSV_IN_ZIP))  # only the CSV, skip the PDF
+    tmp_path.rename(
+        CSV_PATH
+    )  # Only rename if successful, to avoid leaving a partial file
     print(f"Saved {CSV_PATH}")
-
-
-if __name__ == "__main__":
-    main()
