@@ -2,7 +2,7 @@
 
 setup:
 	uv sync
-# 	uv run nbstripout --install ## deciding later if I will keep notebooks
+	uv run pre-commit install
 
 lint:
 	uv run ruff check .
