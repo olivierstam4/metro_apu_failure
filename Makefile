@@ -1,4 +1,4 @@
-.PHONY: setup lint format test
+.PHONY: setup lint format test data
 
 setup:
 	uv sync
@@ -14,3 +14,6 @@ format:
 
 test:
 	uv run pytest --cov
+
+data:
+	uv run python scripts/download_data.py
