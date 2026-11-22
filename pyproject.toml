@@ -24,6 +24,8 @@ dev = [
     "ipykernel>=7.4.0",
     "matplotlib>=3.11.2",
     "nbstripout>=0.9.2",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
 
@@ -47,3 +49,14 @@ known-first-party = ["metro_apu_failure"]
 
 [tool.ruff.format]
 quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["metro_apu_failure"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
