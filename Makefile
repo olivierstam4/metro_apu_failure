@@ -9,7 +9,7 @@ lint:
 	uv run ruff format --check . 
 
 format:
-	uv run ruff check . --fix
+	uv run ruff check . --fix-only
 	uv run ruff format .
 
 test:
