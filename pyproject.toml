@@ -13,8 +13,6 @@ dependencies = [
     "pyspark>=4.3.0",
 ]
 
-[project.scripts]
-
 [build-system]
 requires = ["uv_build>=0.11.7,<0.12.0"]
 build-backend = "uv_build"
