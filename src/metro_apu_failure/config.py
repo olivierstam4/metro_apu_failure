@@ -1,0 +1,115 @@
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+def _get_data_root() -> Path:
+    """Reread DATA_ROOT everytime PathsConfig is called"""
+    return Path(os.environ.get("DATA_ROOT", "data"))
+
+
+@dataclass(frozen=True)
+class PathConfig:
+    """Create relative paths to data directories and files
+    All paths are derived from the two roots.
+    """
+
+    data_root: Path = field(default_factory=_get_data_root)
+    config_dir: Path = Path("config")
+
+    @property
+    def raw(self) -> Path:
+        return self.data_root / "raw" / "metropt3.csv"
+
+    @property
+    def bronze(self) -> Path:
+        return self.data_root / "bronze" / "readings"
+
+    @property
+    def silver(self) -> Path:
+        return self.data_root / "silver" / "readings"
+
+    @property
+    def gold(self) -> Path:
+        return self.data_root / "gold" / "windows"
+
+    @property
+    def training_set(self) -> Path:
+        return self.data_root / "gold" / "training_set.parquet"
+
+    @property
+    def failures(self) -> Path:
+        return self.config_dir / "failures_expert.csv"
+
+    @property
+    def episodes(self) -> Path:
+        return self.config_dir / "unlabelled_episodes.csv"
+
+
+@dataclass(frozen=True)
+class DataConfig:
+    """Save raw schema and other data-related configurations here"""
+
+    raw_schema: str = """
+        idx INT, timestamp TIMESTAMP,
+        TP2 DOUBLE, TP3 DOUBLE, H1 DOUBLE, DV_pressure DOUBLE, Reservoirs DOUBLE,
+        Oil_temperature DOUBLE, Motor_current DOUBLE,
+        COMP DOUBLE, DV_eletric DOUBLE, Towers DOUBLE, MPG DOUBLE, LPS DOUBLE,
+        Pressure_switch DOUBLE, Oil_level DOUBLE, Caudal_impulses DOUBLE
+    """
+    analog: tuple[str, ...] = (
+        "TP2",
+        "TP3",
+        "H1",
+        "DV_pressure",
+        "Reservoirs",
+        "Oil_temperature",
+        "Motor_current",
+    )
+    digital: tuple[str, ...] = (
+        "COMP",
+        "DV_eletric",
+        "Towers",
+        "MPG",
+        "LPS",
+        "Pressure_switch",
+        "Oil_level",
+        "Caudal_impulses",
+    )
+
+
+@dataclass(frozen=True)
+class QualityConfig:
+    """Parameters for silver step"""
+
+    gap_secs: int = 60  # A gap is defined as more then 60 seconds between readings
+    long_gap_secs: int = 60 * 60  # A warmup period is triggered after an hour gap
+    warmup_secs: int = 30 * 60  # 30 min after a long gap is a warmup
+    frozen_secs: int = 30 * 60  # Unchanges readings are seen as frozen after 30min
+
+
+@dataclass(frozen=True)
+class WindowConfig:
+    """Parameters for gold step"""
+
+    length: str = "60 minutes"  # Window length
+    stride: str = "5 minutes"  # Stride between windows
+    min_valid_rows: int = 300  # atleast 80 % of a window needs to be valid
+
+
+@dataclass(frozen=True)
+class SplitConfig:
+    """Training split parameters"""
+
+    train_start: str = "2020-03-01"  # February excluded
+    val_start: str = "2020-06-01"
+    test_start: str = "2020-07-01"
+    episode_duty: float = 0.5  # only LISTS candidate episodes, never drops rows
+    episode_merge: str = "1h"  # candidate windows that are < 1 h apart are one episode
+
+
+PATHS = PathConfig()
+DATA = DataConfig()
+QUALITY = QualityConfig()
+WINDOW = WindowConfig()
+SPLIT = SplitConfig()
