@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pyspark.sql.functions as F
 from pyspark.sql import DataFrame
 
@@ -16,15 +18,22 @@ def to_bronze(
     )
 
 
-def run_bronze(raw_path: str, output_path: str, start: str, end: str) -> None:
-    """Read raw CSV, convert to bronze and write to parquet."""
+def run_bronze(
+    raw_path: str | Path = config.PATHS.raw,
+    output_path: str | Path = config.PATHS.bronze,
+    start: str | None = None,
+    end: str | None = None,
+) -> None:
+    """Read raw CSV, convert to bronze and write parquet partitioned by date.
+
+    Already implemented partitioning by date, for later use in pipeline.
+    """
     spark = get_spark()
     raw = spark.read.csv(
-        raw_path, header=True, schema=config.DATA.raw_schema, mode="FAILFAST"
+        str(raw_path), header=True, schema=config.DATA.raw_schema, mode="FAILFAST"
     )
     bronze = to_bronze(raw)
-    raw = config.get_spark().read.csv(raw_path, header=True, inferSchema=True)
-    bronze = to_bronze(raw)
+
     if start is not None:
         bronze = bronze.filter(F.col("date") >= F.lit(start))
     if end is not None:
