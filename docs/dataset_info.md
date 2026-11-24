@@ -20,8 +20,11 @@
 
 - **Data:** 1.52M rows from 1 Feb to 1 Sep 2020, sampled every 10 s with small variation (9–13 s). There are no missing values and no duplicates.
 - **Gaps:** 331 gaps longer than 1 min. Most start during the night.
-- **Frozen data:** 10 periods where every analog sensor outputs the same value. See these as gaps.
+- **Frozen data:** 9 periods where every analog sensor outputs the same value. See these as gaps.
 - **Behaviour over time:** oil temperature changes with the season (median 57 °C in Feb, 67 °C in Jul).
+- **Timestamps:** there is no timezone in the data -> run UTC.
+- **Unlabelled loading episodes:** 8 in March, 4 short spikes (Apr, Jul, Aug), and a build-up of 1.7 h before E15. Listed in `config/unlabelled_episodes.csv`.
+
 
 ## Decisions
 
