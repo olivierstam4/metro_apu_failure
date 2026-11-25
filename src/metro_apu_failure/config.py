@@ -85,7 +85,7 @@ class QualityConfig:
     gap_secs: int = 60  # A gap is defined as more then 60 seconds between readings
     long_gap_secs: int = 60 * 60  # A warmup period is triggered after an hour gap
     warmup_secs: int = 30 * 60  # 30 min after a long gap is a warmup
-    frozen_secs: int = 30 * 60  # Unchanges readings are seen as frozen after 30min
+    frozen_secs: int = 5 * 60  # Unchanges readings are seen as frozen after 5min
 
 
 @dataclass(frozen=True)
