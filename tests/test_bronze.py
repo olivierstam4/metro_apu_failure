@@ -2,7 +2,7 @@ from datetime import date
 
 import pyspark.sql.functions as F
 import pytest
-from py4j.protocol import Py4JJavaError  # add to the imports at the top
+from py4j.protocol import Py4JJavaError
 
 from metro_apu_failure.bronze import run_bronze, to_bronze
 from metro_apu_failure.config import DATA

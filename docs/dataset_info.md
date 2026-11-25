@@ -18,24 +18,40 @@
 
 ## Data findings
 
-- **Data:** 1.52M rows from 1 Feb to 1 Sep 2020, sampled every 10 s with small variation (9–13 s). There are no missing values and no duplicates.
-- **Gaps:** 331 gaps longer than 1 min. Most start during the night.
-- **Frozen data:** 9 periods where every analog sensor outputs the same value. See these as gaps.
+- **Data:** 1.52M rows from 1 Feb to 1 Sep 2020, sampled every 10 s with small variation (9–13 s). No missing values and no duplicates. Two days have no data at all (29 Feb, 26 Apr).
+- **Gaps:** 331 gaps longer than 1 min. Most start during the night and a lot of them cross midnight -> matters when running day by day.
+- **Frozen data:** 9 periods where every analog sensor is stuck on the same value. One of them (11 Mar) is just under 30 min -> the old 30 min rule missed it. Outside these periods the values never stay the same for more than a few readings. Two periods sit right before UCI failures 1 and 2.
+- **After silver:** about 95 % of rows valid, the rest is warm-up or frozen (same as the notebook).
 - **Behaviour over time:** oil temperature changes with the season (median 57 °C in Feb, 67 °C in Jul).
-- **Timestamps:** there is no timezone in the data -> run UTC.
+- **Timestamps:** there is no timezone in the data -> run UTC. There are readings in the hour on 29 Mar that doesn't exist in Dutch time (DST) -> the logger is not on local time.
 - **Unlabelled loading episodes:** 8 in March, 4 short spikes (Apr, Jul, Aug), and a build-up of 1.7 h before E15. Listed in `config/unlabelled_episodes.csv`.
 
+## Pipeline so far
+
+- **Bronze:** raw CSV -> typed Parquet, index dropped, digital signals to int, partitioned by date.
+- **Silver:** same rows + `dt`, `gap_before`, `in_warmup`, `is_frozen`, `is_valid`. Flags only, never deletes (checked: row count = bronze).
+- Both can run for one day (`start`/`end`, half-open) and only overwrite those days.
 
 ## Decisions
 
 | ID | Decision | Evidence | Rejected alternative |
 |---|---|---|---|
 | Task | Classify 60-min windows every 5 min, positive = failure state. Evaluate per event: detection delay (sudden), lead time (gradual), false alarms/week. | 3 of 4 UCI confirmed leaks (E02, E10, E13) start suddenly. Only E15 builds up. | Forecast problems -> impossible for sudden failures. |
-| Cleaning | Drop the index column. Digital signals to 0/1 ints. Flag gaps that are over a minute. Frozen periods (zero analogue variance over 30 min) and the first 30 min after a gap > 1 h are invalid: excluded, API should answer `insufficient_data`. | Larger gaps with missing / static data. | Fill gaps -> Risk of making up data. |
+| Cleaning | Drop the index column. Digital signals to 0/1 ints. Flag, don't delete: gap = > 60 s since previous reading, frozen = all analog values the same for ≥ 5 min, warm-up = first 30 min after a gap > 1 h. Frozen and warm-up rows are invalid -> excluded, API should answer `insufficient_data`. | Normal sampling 9–13 s. Lots of gaps and 9 frozen periods. | Fill gaps -> risk of making up data. Delete rows -> can't see where data is missing anymore. |
+| Frozen rule | Only look back: a row is frozen when the values have been the same for ≥ 5 min up to that row. Same rule in batch, replay and API. | Normal data never repeats for more than a few readings. Anything from a few minutes up finds the same 9 periods, 30 min misses one. | Old rule (length of the whole stuck period) looks into the future -> the API can't do that -> train/serve skew. |
+| Day by day | A run for one day also reads a bit before it (long gap + warm-up), flags everything, then only writes that day. No reading before a row -> count it as after a long gap. | Lots of gaps cross midnight, often starting long before midnight. One-day run = full run (checked on a few tricky days, no differences). | Read all history every run -> slower every day. Only the previous day -> breaks when a whole day is missing. |
+| Spark window | One partition (`Window.orderBy`, no `partitionBy`). | One compressor, a full silver run takes seconds. | `partitionBy(date)` breaks `lag` at midnight. More compressors -> partition by unit id. |
+| Boundaries | gap > 60 s, long gap > 1 h, warm-up < 30 min, frozen ≥ 5 min. | No time steps close to 60 s or 1 h -> the choice changes nothing, tests pin it down. | - |
 | Time handling| Fixed windows of 60 min in 5 min strides, cycle features inside. | Healthy cycleis about 15 min. During a leak the compressor never stops cycling to idle. | A lot of variance and during failures there is missing data. |
 | Labels | Primary: expert table (21 reports, 16 events). Secondary: UCI's 4 confirmed leaks. March loading episodes = `unknown` (not used in training). !ASK TA!| UCI lists 4, Davari Table II lists 21 | Abnormalities in March but treating those episodes as healthy since there are no reports. |
 | Baseline TBD! maybe too much drift? | Healthy Mar–May windows (minus failures, buffers, invalid). No February. Start: train Mar–May, replay Jun–Aug. | In February data looks like a test, around 1 Mar it looks more natural | Think about data drift! |
-| Time changes | No need for conversion | Failure reports line up within 15 min. | Converting to local time not needed. |
+| Time changes | No need for conversion, everything in UTC | Failure reports line up within 15 min. | Converting to local time not needed. |
+
+## Known limitations
+
+- A freeze only gets flagged after 5 min (rule only looks back) -> the first minutes of a freeze still count as valid.
+- One Spark partition only works for one compressor.
+- Warm-up length, long gap and minimum readings per window are judgement calls -> maybe a quick sensitivity check later.
 
 ## Kept Columns
 
