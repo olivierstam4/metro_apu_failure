@@ -25,7 +25,7 @@ def add_load_starts(df: DataFrame) -> DataFrame:
 
 def make_windows(df: DataFrame, window: config.WindowConfig = config.WINDOW) -> DataFrame:
     """Make windows of data for gold layer. Each window is a row in the output.
-    Only use valid rows for the aggregation, but keep all rows in the output."""
+    Only use valid rows for the aggregation."""
     valid_rows = df.filter(F.col("is_valid"))
 
     windows = valid_rows.groupBy(F.window("timestamp", window.length, window.stride).alias("window")).agg(
@@ -34,10 +34,10 @@ def make_windows(df: DataFrame, window: config.WindowConfig = config.WINDOW) -> 
         F.sum("load_start").alias("n_load_starts"),  # number of load starts in the window
         F.avg("TP2").alias("avg_TP2"),  # average compressor pressure
         F.max("TP2").alias("max_TP2"),  # maximum compressor pressure
-        F.avg("Reservoirs").alias("avg_Reservoir"),  # average reservoir pressure
-        F.min("Reservoirs").alias("min_Reservoir"),  # minimum reservoir pressure
-        F.stddev("Reservoirs").alias("std_Reservoir"),  # with leak this is probably flat
-        F.avg("DV_pressure").alias("avg_DV_pressure"),  # should be around 2 bar normally
+        F.avg("Reservoirs").alias("avg_Reservoirs"),  # average reservoir pressure
+        F.min("Reservoirs").alias("min_Reservoirs"),  # minimum reservoir pressure
+        F.stddev("Reservoirs").alias("std_Reservoirs"),  # with leak this is probably flat
+        F.avg("DV_pressure").alias("avg_DV_pressure"),  # should be around 2 bar during failure
         F.avg("Oil_temperature").alias("avg_Oil_temperature"),  # high if compressor is on all the time
         F.max("Oil_temperature").alias("max_Oil_temperature"),
         F.avg("Motor_current").alias("avg_Motor_current"),
@@ -48,7 +48,7 @@ def make_windows(df: DataFrame, window: config.WindowConfig = config.WINDOW) -> 
         windows.select(
             F.col("window.start").alias("window_start"),  # start of the window
             F.col("window.end").alias("window_end"),  # moment of prediction
-            "*",  # keep all the rows
+            "*",  # keep all the cols
         )
         .drop("window")  # drop the window column, we have start and end now
         .withColumn("is_usable", F.col("n_valid_rows") >= window.min_valid_rows)  # tag as usable if enough valid rows
