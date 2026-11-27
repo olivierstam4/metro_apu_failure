@@ -49,7 +49,7 @@ def build_training_set(
 
     for episode in episodes.itertuples():
         overlapping = (windows["window_start"] < episode.end) & (windows["window_end"] > episode.start)
-        keep &= ~overlapping
+        keep &= ~(overlapping & (windows["label"] == 0))
 
     out_df = windows[keep].copy()
 
@@ -66,8 +66,9 @@ def run_training_set(
     failure_path: str | Path = config.PATHS.failures,
     episode_path: str | Path = config.PATHS.episodes,
 ) -> None:
-    gold = get_spark().read.parquet(gold_path).toPandas()
+    gold = get_spark().read.parquet(str(gold_path)).toPandas()
     events = load_failures(failure_path)
     episodes = pd.read_csv(episode_path, parse_dates=["start", "end"])
     training_set = build_training_set(gold, events, episodes)
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     training_set.to_parquet(output_path, index=False)
