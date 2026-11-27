@@ -92,9 +92,13 @@ class QualityConfig:
 class WindowConfig:
     """Parameters for gold step"""
 
-    length: str = "60 minutes"  # Window length
+    avg_rows_per_minute: int = 6  # average number of rows per minute (used for calculating min_valid_rows)
+    window_length_minutes: int = 60  # Window length in minutes
+    length: str = f"{window_length_minutes} minutes"  # Window length
     stride: str = "5 minutes"  # Stride between windows
-    min_valid_rows: int = 300  # atleast 80 % of a window needs to be valid
+    min_valid_rows: int = int(
+        0.8 * window_length_minutes * avg_rows_per_minute
+    )  # atleast 80 % of a window needs to be valid
 
 
 @dataclass(frozen=True)
