@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 import pyspark.sql.functions as F
 import pytest
 
@@ -97,7 +99,8 @@ FROZEN_60S = QualityConfig(frozen_secs=60)
 
 def rows_every_10s(values):
     """helper to make multiple rows for every 10 seconds"""
-    return [(f"2020-03-01 00:00:{10 * i:02d}", v) for i, v in enumerate(values)]
+    start = datetime(2020, 3, 1)
+    return [(str(start + timedelta(seconds=10 * i)), v) for i, v in enumerate(values)]
 
 
 def test_frozen_threshold_exceeds(spark):
