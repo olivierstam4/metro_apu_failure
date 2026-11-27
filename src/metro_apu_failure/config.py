@@ -92,13 +92,19 @@ class QualityConfig:
 class WindowConfig:
     """Parameters for gold step"""
 
-    avg_rows_per_minute: int = 6  # average number of rows per minute (used for calculating min_valid_rows)
     window_length_minutes: int = 60  # Window length in minutes
-    length: str = f"{window_length_minutes} minutes"  # Window length
+    avg_rows_per_minute: int = 6  # average number of rows per minute (used for calculating min_valid_rows)
     stride: str = "5 minutes"  # Stride between windows
-    min_valid_rows: int = int(
-        0.8 * window_length_minutes * avg_rows_per_minute
-    )  # atleast 80 % of a window needs to be valid
+    min_coverage: float = 0.8  # Minimum coverage of valid rows in the window
+
+    @property
+    def length(self) -> str:
+        return f"{self.window_length_minutes} minutes"  # Window length
+
+    @property
+    def min_valid_rows(self) -> int:
+        """Minimum number of valid rows in window to be tagged usable."""
+        return int(self.window_length_minutes * self.avg_rows_per_minute * self.min_coverage)
 
 
 @dataclass(frozen=True)
