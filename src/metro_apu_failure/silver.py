@@ -23,18 +23,14 @@ def add_quality_flags(
     seconds = df.withColumn("ts", F.col("timestamp").cast("long"))
     seconds = seconds.withColumn("dt", F.col("ts") - F.lag("ts").over(window))
 
-    seconds = seconds.withColumn(
-        "gap_before", F.coalesce(F.col("dt") > quality.gap_secs, F.lit(True))
-    )
+    seconds = seconds.withColumn("gap_before", F.coalesce(F.col("dt") > quality.gap_secs, F.lit(True)))
 
     long_gap = F.coalesce(F.col("dt") > quality.long_gap_secs, F.lit(True))
     seconds = seconds.withColumn(
         "last_long_gap",
         F.last(F.when(long_gap, F.col("ts")), ignorenulls=True).over(upto),
     )
-    seconds = seconds.withColumn(
-        "in_warmup", (F.col("ts") - F.col("last_long_gap")) < quality.warmup_secs
-    )
+    seconds = seconds.withColumn("in_warmup", (F.col("ts") - F.col("last_long_gap")) < quality.warmup_secs)
 
     changed = F.lit(False)
     for column in analog:
@@ -45,9 +41,7 @@ def add_quality_flags(
         "last_change",
         F.last(F.when(F.col("changed"), F.col("ts")), ignorenulls=True).over(upto),
     )
-    seconds = seconds.withColumn(
-        "is_frozen", (F.col("ts") - F.col("last_change")) >= quality.frozen_secs
-    )
+    seconds = seconds.withColumn("is_frozen", (F.col("ts") - F.col("last_change")) >= quality.frozen_secs)
 
     seconds = seconds.withColumn("is_valid", ~F.col("is_frozen") & ~F.col("in_warmup"))
 
@@ -78,18 +72,14 @@ def run_silver(
     history = _in_range(bronze, None, end)
     if start is not None:
         start_secs = F.lit(start).cast("timestamp").cast("long")
-        history = history.filter(
-            F.col("timestamp").cast("long") >= start_secs - lookback
-        )
+        history = history.filter(F.col("timestamp").cast("long") >= start_secs - lookback)
 
     silver = _in_range(add_quality_flags(history, quality), start, end)
 
     expected = _in_range(bronze, start, end).count()
     actual = silver.count()
     if actual != expected:
-        raise ValueError(
-            f"silver has {actual} rows but bronze has {expected} for [{start}, {end})"
-        )
+        raise ValueError(f"silver has {actual} rows but bronze has {expected} for [{start}, {end})")
 
     (
         silver.write.mode("overwrite")
