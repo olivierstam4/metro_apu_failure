@@ -4,7 +4,6 @@ import pyspark.sql.functions as F
 from pyspark.sql import DataFrame, Window
 
 from metro_apu_failure import config
-from metro_apu_failure.config import QualityConfig
 from metro_apu_failure.spark import get_spark
 
 FLAGS = ["dt", "gap_before", "in_warmup", "is_frozen", "is_valid"]
@@ -12,7 +11,7 @@ FLAGS = ["dt", "gap_before", "in_warmup", "is_frozen", "is_valid"]
 
 def add_quality_flags(
     df: DataFrame,
-    quality: QualityConfig = config.QUALITY,
+    quality: config.QualityConfig = config.QUALITY,
     analog: tuple[str, ...] = config.DATA.analog,
 ) -> DataFrame:
     """add gap flags to data, next step from bronze
@@ -62,7 +61,7 @@ def run_silver(
     output_path: str | Path = config.PATHS.silver,
     start: str | None = None,
     end: str | None = None,
-    quality: QualityConfig = config.QUALITY,
+    quality: config.QualityConfig = config.QUALITY,
 ) -> None:
     """Read bronze -> add quality flags -> make silver."""
     spark = get_spark()
