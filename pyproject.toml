@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "mlflow>=3.18.0",
     "pandas>=2.2,<3",
     "pyarrow>=26.0.1",
     "pyspark>=4.3.0",
+    "scikit-learn>=1.9.1",
 ]
 
 [build-system]
