@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from metro_apu_failure.gold import add_load_starts
+from metro_apu_failure.config import WindowConfig
+from metro_apu_failure.gold import add_load_starts, make_windows
 
 SCHEMA = "timestamp timestamp, COMP int, gap_before boolean"
 
@@ -46,3 +47,60 @@ def test_not_loading_after_gap(spark):
     df = spark.createDataFrame(rows, schema=SCHEMA)
 
     assert get_load_starts(df) == [0, 0, 0, 0]
+
+
+SMALL_WINDOW = WindowConfig(length="1 minute", stride="1 minute", min_valid_rows=3)
+
+GOLD_INPUT_SCHEMA = (
+    "timestamp timestamp, COMP int, load_start int, is_valid boolean, "
+    "TP2 double, Reservoirs double, DV_pressure double, "
+    "Oil_temperature double, Motor_current double, LPS int"
+)
+
+
+def get_gold_reading(second, comp, is_valid=True):
+    """Make a mock get_gold_reading"""
+    return (datetime(2020, 3, 1, 0, 0, second), comp, 0, is_valid, 1.0, 1.0, 1.0, 1.0, 1.0, 0)
+
+
+def test_avg_loading(spark):
+    rows = [
+        get_gold_reading(0, comp=0),
+        get_gold_reading(10, comp=0),
+        get_gold_reading(20, comp=0),
+        get_gold_reading(30, comp=1),
+        get_gold_reading(40, comp=1),
+        get_gold_reading(50, comp=1),
+    ]
+    df = spark.createDataFrame(rows, schema=GOLD_INPUT_SCHEMA)
+
+    window = make_windows(df, window=SMALL_WINDOW).collect()[0]
+
+    assert window["avg_loading"] == 0.5
+    assert window["n_valid_rows"] == 6
+    assert window["avg_Oil_temperature"] == 1.0
+
+
+def test_invalid_rows_ignored(spark):
+    rows = [
+        get_gold_reading(0, comp=1),
+        get_gold_reading(10, comp=1),
+        get_gold_reading(20, comp=1),
+        get_gold_reading(30, comp=0, is_valid=False),
+        get_gold_reading(40, comp=0, is_valid=False),
+    ]
+    df = spark.createDataFrame(rows, schema=GOLD_INPUT_SCHEMA)
+
+    window = make_windows(df, window=SMALL_WINDOW).collect()[0]
+
+    assert window["n_valid_rows"] == 3
+    assert window["avg_loading"] == 0.0
+
+
+def test_discard_too_few_rows(spark):
+    rows = [get_gold_reading(0, comp=1), get_gold_reading(10, comp=1)]  # small needs 3 rows
+    df = spark.createDataFrame(rows, schema=GOLD_INPUT_SCHEMA)
+
+    window = make_windows(df, window=SMALL_WINDOW).collect()[0]
+
+    assert window["is_usable"] is False
