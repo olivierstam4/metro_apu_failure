@@ -92,15 +92,42 @@ def test_warmup_lasts_30_minutes_after_long_gap(spark):
     assert values(out, "in_warmup") == [True, True, True, False]
 
 
-def test_31_identical_minutes_are_frozen(spark):
-    rows = [(f"2020-03-01 00:{minute:02d}:00", 1.0) for minute in range(32)]
-    out = add_quality_flags(make_readings(spark, rows))
-    assert values(out, "is_frozen")[-1]
+FROZEN_60S = QualityConfig(frozen_secs=60)
 
 
-def test_29_identical_minutes_are_not_frozen(spark):
-    rows = [(f"2020-03-01 00:{minute:02d}:00", 1.0) for minute in range(5)]
-    out = add_quality_flags(make_readings(spark, rows))
+def rows_every_10s(values):
+    """helper to make multiple rows for every 10 seconds"""
+    return [(f"2020-03-01 00:00:{10 * i:02d}", v) for i, v in enumerate(values)]
+
+
+def test_frozen_threshold_exceeds(spark):
+    # 7 frozen readings reaches threshold for this config
+    df = make_readings(spark, rows_every_10s([1.0] * 7))
+
+    out = add_quality_flags(df, quality=FROZEN_60S)
+
+    assert values(out, "is_frozen") == [False] * 6 + [True]
+
+
+def test_under_frozen_threshold(spark):
+    # Less then threshold, so not frozen
+    df = make_readings(spark, rows_every_10s([1.0] * 5))
+
+    out = add_quality_flags(df, quality=FROZEN_60S)
+
+    assert not any(values(out, "is_frozen"))
+
+
+def test_one_changed_column_ends_a_freeze(spark):
+    # No purely identical readings, so not frozen
+    df = make_readings(spark, rows_every_10s([1.0] * 7))
+    df = df.withColumn(
+        "TP2",
+        F.when(F.col("timestamp") == "2020-03-01 00:00:40", 2.0).otherwise(F.col("TP2")),
+    )
+
+    out = add_quality_flags(df, quality=FROZEN_60S)
+
     assert not any(values(out, "is_frozen"))
 
 
