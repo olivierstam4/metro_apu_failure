@@ -35,7 +35,5 @@ def main() -> None:
     tmp_path = CSV_PATH.with_suffix(".csv.tmp")
     with zipfile.ZipFile(ZIP_PATH) as zf:
         tmp_path.write_bytes(zf.read(CSV_IN_ZIP))  # only the CSV, skip the PDF
-    tmp_path.rename(
-        CSV_PATH
-    )  # Only rename if successful, to avoid leaving a partial file
+    tmp_path.rename(CSV_PATH)  # Only rename if successful, to avoid leaving a partial file
     print(f"Saved {CSV_PATH}")

@@ -7,9 +7,7 @@ from metro_apu_failure import config
 from metro_apu_failure.spark import get_spark
 
 
-def to_bronze(
-    raw: DataFrame, digital: tuple[str, ...] = config.DATA.digital
-) -> DataFrame:
+def to_bronze(raw: DataFrame, digital: tuple[str, ...] = config.DATA.digital) -> DataFrame:
     """Drop the row counter, cast digital signals to int and add the partition date."""
     return (
         raw.drop("idx")
@@ -29,9 +27,7 @@ def run_bronze(
     Already implemented partitioning by date, for later use in pipeline.
     """
     spark = get_spark()
-    raw = spark.read.csv(
-        str(raw_path), header=True, schema=config.DATA.raw_schema, mode="FAILFAST"
-    )
+    raw = spark.read.csv(str(raw_path), header=True, schema=config.DATA.raw_schema, mode="FAILFAST")
     bronze = to_bronze(raw)
 
     if start is not None:
