@@ -1,8 +1,10 @@
+from pathlib import Path
+
 import pyspark.sql.functions as F
 from pyspark.sql import DataFrame, Window
 
 from metro_apu_failure import config
-from metro_apu_failure.config import WindowConfig
+from metro_apu_failure.spark import get_spark
 
 
 def add_load_starts(df: DataFrame) -> DataFrame:
@@ -21,7 +23,7 @@ def add_load_starts(df: DataFrame) -> DataFrame:
     return df.withColumn("load_start", F.coalesce(start, F.lit(False)).cast("int"))
 
 
-def make_windows(df: DataFrame, window: WindowConfig = config.WINDOW) -> DataFrame:
+def make_windows(df: DataFrame, window: config.WindowConfig = config.WINDOW) -> DataFrame:
     """Make windows of data for gold layer. Each window is a row in the output.
     Only use valid rows for the aggregation, but keep all rows in the output."""
     valid_rows = df.filter(F.col("is_valid"))
@@ -51,3 +53,15 @@ def make_windows(df: DataFrame, window: WindowConfig = config.WINDOW) -> DataFra
         .drop("window")  # drop the window column, we have start and end now
         .withColumn("is_usable", F.col("n_valid_rows") >= window.min_valid_rows)  # tag as usable if enough valid rows
     )
+
+
+def run_gold(
+    silver_path: str | Path = config.PATHS.silver,
+    output_path: str | Path = config.PATHS.gold,
+    window: config.WindowConfig = config.WINDOW,
+) -> None:
+    """Read silver, build windows and write gold partitioned by the date of window_end."""
+    spark = get_spark()
+    silver = spark.read.parquet(str(silver_path))
+    gold = make_windows(add_load_starts(silver), window).withColumn("date", F.to_date("window_end"))
+    gold.write.mode("overwrite").partitionBy("date").parquet(str(output_path))
