@@ -56,8 +56,7 @@ addopts = "-v"
 [tool.coverage.run]
 source = ["metro_apu_failure"]
 omit = [
-    "tests/*",
-    "config.py",
+    "tests/*"
 ]
 branch = true
 
