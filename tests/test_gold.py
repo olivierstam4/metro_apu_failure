@@ -11,7 +11,7 @@ SILVER_SCHEMA = (
     "Oil_temperature double, Motor_current double, LPS int, date date"
 )
 
-SMALL_WINDOW = WindowConfig(length="1 minute", stride="1 minute", min_valid_rows=3)
+SMALL_WINDOW = WindowConfig(window_length_minutes=1, stride="1 minute", min_coverage=0.5)
 
 GOLD_INPUT_SCHEMA = (
     "timestamp timestamp, COMP int, load_start int, is_valid boolean, "
