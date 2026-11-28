@@ -1,4 +1,4 @@
-.PHONY: setup lint format test data
+.PHONY: setup lint format test data pipeline
 
 setup:
 	uv sync
@@ -17,3 +17,6 @@ test:
 
 data:
 	uv run python scripts/download_data.py
+
+pipeline:
+	uv run python -m metro_apu_failure.pipeline
