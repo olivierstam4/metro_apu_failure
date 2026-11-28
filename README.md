@@ -1,31 +1,45 @@
 # Metro APU failure detection
 
-An end-to-end ML system that detects air-leak failures in the compressor (Air Production Unit) of a Porto metro train. It's built on the MetroPT-3 sensor data. Additional failures have been added, extracted from Davari et al. (2021).
+This project detects air leaks in the air compressor (APU) of a Porto metro train, using its sensor data (MetroPT-3).
+ 
+The idea: every 5 minutes, look at the last hour of sensor readings and decide whether the compressor is in a failure state right now. When a leak starts, the compressor keeps loading non-stop, gets hot and can't build pressure anymore, and that shows up clearly in the data.
 
-Every 5 minutes, the train's sensor readings for the last hour are scored for failure risk. A nightly batch job scores the whole day, and the model is retrained weekly to combat datadrift (temperature related).
+This project is for the course Engineering Production Ready ML/AI Systems, with the focus on the pipeline. The model is a simple solution.
 
 ## Quickstart
 
-Requirements: [uv](https://docs.astral.sh/uv/) and `make`.
+Requirements: [uv](https://docs.astral.sh/uv/), `make` and Java >= 17.
 
 ```bash
-make setup   # install dependencies and git hooks
-make data    # download and verify the dataset into data/raw/
-make test    # run unit tests with coverage
-make lint    # check code style (what CI runs)
-make format  # fix code style
+make setup      # install all dependencies 
+make data       # download the dataset and check it isn't corrupted
+make pipeline   # run the whole pipeline: raw data -> features -> trained model
+make test       # (optional) run the tests 
 ```
 
+## Pipeline 
+`make pipeline` runs these steps in order:
+ 
+1. **Bronze:** reads the raw CSV, fixes the types, and saves it as Parquet (one folder per day).
+2. **Silver:** adds quality flags for gaps, warm-up after the train was off, and frozen sensors. Nothing gets deleted, bad rows are only marked.
+3. **Gold:** turns the readings into 60-minute windows (a new one every 5 minutes) with 12 features each, like how much of the hour the compressor was loading or how hot the oil got.
+4. **Training set:** adds the labels from the failure reports, drops what the model shouldn't learn from (February, recovery periods, unclear episodes), and splits by time: train Mar–May, validation June, test Jul–Aug.
+5. **Train:** trains a RandomForest, compares it with a simple rule (loading more than 90% of the hour, purely to see if ML adds anything), and saves it in MLflow as the `champion` model.
+Bronze, silver and gold use PySpark. The training set and the model use pandas and scikit-learn.
+ 
 ## Repository layout
 
+## Where things are
+ 
 ```text
-src/        Python code
-tests/      unit tests
-scripts/    helper scripts
-config/     hand-curated failure labels
-docs/       EDA notes and design decisions
-data/       to be downloaded data
+src/metro_apu_failure/   the pipeline code, one file per step
+tests/                   tests for every step
+scripts/                 dataset download
+config/                  failure reports (labels) and unclear episodes, curated by hand
+docs/dataset_info.md     what I found in the data and why I made each decision
+data/                    downloaded data and pipeline output (not in git)
 ```
+ 
 
 ## Data
 
