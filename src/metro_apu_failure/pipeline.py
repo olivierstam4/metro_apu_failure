@@ -10,6 +10,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 
 
 def main() -> None:
+    """Run the entire pipeline"""
+    logging.getLogger("mlflow").setLevel(logging.ERROR)  # Hide INFO logs from MLflow
+    logging.getLogger("py4j").setLevel(logging.WARNING)  # Hide INFO logs from Py4J
+
     logging.info("Starting the data processing pipeline...")
     run_bronze()
     logging.info("Bronze step completed.")
