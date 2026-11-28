@@ -37,3 +37,7 @@ def main() -> None:
         tmp_path.write_bytes(zf.read(CSV_IN_ZIP))  # only the CSV, skip the PDF
     tmp_path.rename(CSV_PATH)  # Only rename if successful, to avoid leaving a partial file
     print(f"Saved {CSV_PATH}")
+
+
+if __name__ == "__main__":
+    main()
