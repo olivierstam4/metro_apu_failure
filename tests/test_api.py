@@ -1,0 +1,75 @@
+import random
+from datetime import datetime, timedelta
+from unittest.mock import patch
+
+import pytest
+from fastapi.testclient import TestClient
+
+from metro_apu_failure.api import app
+from metro_apu_failure.train import FEATURES
+
+client = TestClient(app)
+
+
+def make_readings(minutes: int) -> list[dict]:
+    """Fake readings every 10 seconds for the given number of minutes, starting 15 July 2020 12:00."""
+    start = datetime(2020, 7, 15, 12, 0)
+    readings = []
+    for i in range(minutes * 6):
+        readings.append(
+            {
+                "timestamp": (start + timedelta(seconds=10 * i)).isoformat(),
+                "TP2": random.randint(0, 8),  # keeps changing, so no row counts as frozen
+                "TP3": 9.0,
+                "H1": 8.5,
+                "DV_pressure": 0.0,
+                "Reservoirs": 9.0,
+                "Oil_temperature": 60.0,
+                "Motor_current": 2.0,
+                "COMP": 1,
+                "LPS": 0,
+            }
+        )
+    return readings
+
+
+def test_health():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_predict_reject_empty():
+    response = client.post("/predict", json={"readings": []})
+
+    assert response.status_code == 422
+
+
+@pytest.mark.usefixtures("spark")  # reuse the test Spark session from conftest.py
+def test_predict_60_minutes_too_little():
+    """We need to see atleast 90 min of data to make sure the warm up phase is not there."""
+    with patch("metro_apu_failure.api.get_model") as get_model:
+        response = client.post("/predict", json={"readings": make_readings(60)})
+
+    assert response.status_code == 200
+    assert response.json() == {"window_end": "2020-07-15T13:00:00", "status": "insufficient_data"}
+    get_model.assert_not_called()  # this is mostly for lint to pass
+
+
+@pytest.mark.usefixtures("spark")
+def test_predict_90_minutes_scores_the_last_window():
+    with patch("metro_apu_failure.api.get_model") as get_model:
+        get_model.return_value.predict.return_value = (0.9, True)  # mock the return
+        response = client.post("/predict", json={"readings": make_readings(90)})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "window_end": "2020-07-15T13:30:00",
+        "status": "ok",
+        "probability": 0.9,
+        "failure": True,
+    }
+    features = get_model.return_value.predict.call_args.args[0]
+    assert list(features.columns) == FEATURES
+    assert len(features) == 1
