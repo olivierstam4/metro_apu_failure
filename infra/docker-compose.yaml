@@ -60,6 +60,23 @@ services:
       postgres:
         condition: service_healthy
 
+  airflow:
+    image: apache/airflow:3.1.0-python3.10
+    command: airflow standalone
+    ports:
+      - "8080:8080"
+    environment:
+      - _AIRFLOW_DB_MIGRATE=true
+      - AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS=true # for actual use do not do this, use proper authentication :)
+      - HOST_DATA_DIR=${HOST_DATA_DIR} # add this to .env
+    volumes:
+      - ./airflow/dags/:/opt/airflow/dags
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: wget http://localhost:8080/api/v2/monitor/health -O /dev/null || exit 1 
+      retries: 3
+      interval: 5s
+
 volumes:
   postgres_data:
   mlflow_artifacts:
