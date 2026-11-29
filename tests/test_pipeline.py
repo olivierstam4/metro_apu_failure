@@ -19,3 +19,21 @@ def test_main_runs_all_steps_in_order_without_step():
         pipeline.main()
 
     assert calls == ["bronze", "silver"]
+
+
+def test_one_day():
+    steps = {"silver": mock.Mock()}
+    argv = ["pipeline", "--step", "silver", "--date", "2020-07-15"]
+    with mock.patch.dict(pipeline.STEPS, steps, clear=True), mock.patch("sys.argv", argv):
+        pipeline.main()
+
+    steps["silver"].assert_called_once_with(start="2020-07-15", end="2020-07-16")
+
+
+def test_training_steps_ignore_date():
+    steps = {"train": mock.Mock()}
+    argv = ["pipeline", "--step", "train", "--date", "2020-07-15"]
+    with mock.patch.dict(pipeline.STEPS, steps, clear=True), mock.patch("sys.argv", argv):
+        pipeline.main()
+
+    steps["train"].assert_called_once_with()
