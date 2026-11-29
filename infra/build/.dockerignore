@@ -1,0 +1,11 @@
+data/
+.venv/
+.git/
+mlruns/
+mlflow.db
+.env
+notebooks/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
