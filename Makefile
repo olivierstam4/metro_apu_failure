@@ -1,4 +1,4 @@
-.PHONY: setup lint format test data pipeline docker-build
+.PHONY: setup lint format test data pipeline docker-build up down train logs
 
 setup:
 	uv sync
@@ -23,3 +23,12 @@ pipeline:
 
 docker-build:
 	docker build -f infra/build/Dockerfile -t metro-apu-failure .
+
+up:
+	docker compose -f infra/docker-compose.yaml up -d --build
+down:
+	docker compose -f infra/docker-compose.yaml down
+train:
+	docker compose -f infra/docker-compose.yaml run --rm pipeline
+logs:
+	docker compose -f infra/docker-compose.yaml logs -f app
