@@ -1,5 +1,6 @@
 import argparse
 import logging
+from datetime import date, timedelta
 
 from metro_apu_failure.bronze import run_bronze
 from metro_apu_failure.gold import run_gold
@@ -16,19 +17,28 @@ STEPS = {  # For a modular approach (to show of airflow DAGs)
     "training_set": run_training_set,
     "train": run_train,
 }
+DAILY_STEPS = {"bronze", "silver", "gold"}
 
 
 def main() -> None:
     """Run the parts of pipeline with --step argument"""
     parser = argparse.ArgumentParser(description="Run the pipeline, or one step of it.")
     parser.add_argument("--step", choices=STEPS, help="run only this step (default will run all steps)")
+    parser.add_argument(
+        "--date",
+        type=date.fromisoformat,
+        help="process only this day for bronze, silver and gold only (format YYYY-MM-DD)",
+    )
     args = parser.parse_args()
     logging.getLogger("mlflow").setLevel(logging.ERROR)  # Hide INFO logs from MLflow
     logging.getLogger("py4j").setLevel(logging.WARNING)  # Hide INFO logs from Py4J
 
     for name in [args.step] if args.step else STEPS:
         logging.info("Starting step: %s", name)
-        STEPS[name]()
+        if args.date and name in DAILY_STEPS:
+            STEPS[name](start=str(args.date), end=str(args.date + timedelta(days=1)))
+        else:
+            STEPS[name]()
         logging.info("Step completed: %s", name)
 
 
