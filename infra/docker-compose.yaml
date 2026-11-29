@@ -12,6 +12,18 @@ services:
       mlflow: 
         condition: service_healthy
 
+  pipeline:
+    image: metro-apu-failure:latest   
+    command: python -m metro_apu_failure.pipeline 
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      DATA_ROOT: /app/data
+    volumes:
+      - ../data:/app/data                               
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
   postgres:
     image: postgres:17
     environment:
