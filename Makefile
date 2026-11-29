@@ -1,4 +1,4 @@
-.PHONY: setup lint format test data pipeline
+.PHONY: setup lint format test data pipeline docker-build
 
 setup:
 	uv sync
@@ -20,3 +20,6 @@ data:
 
 pipeline:
 	uv run python -m metro_apu_failure.pipeline
+
+docker-build:
+	docker build -f infra/build/Dockerfile -t metro-apu-failure .
