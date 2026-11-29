@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import pyspark.sql.functions as F
@@ -5,6 +6,8 @@ from pyspark.sql import DataFrame
 
 from metro_apu_failure import config
 from metro_apu_failure.spark import get_spark
+
+logger = logging.getLogger(__name__)
 
 
 def to_bronze(raw: DataFrame, digital: tuple[str, ...] = config.DATA.digital) -> DataFrame:
@@ -34,7 +37,10 @@ def run_bronze(
         bronze = bronze.filter(F.col("date") >= F.lit(start))
     if end is not None:
         bronze = bronze.filter(F.col("date") < F.lit(end))
-
+    if bronze.isEmpty():
+        # This is for empty data -> NOT error data. (for dag)
+        logger.warning("no raw data for [%s, %s), skipping bronze", start, end)
+        return
     # Safeguard against duplicate timestamps if data grows.
     duplicates = bronze.groupBy("timestamp").count().filter("count > 1")
     if not duplicates.isEmpty():
