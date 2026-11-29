@@ -76,7 +76,6 @@ def run_gold(
     if end is not None:
         gold = gold.filter(F.col("date") < F.lit(end).cast("date"))
 
-    gold = make_windows(add_load_starts(silver), window).withColumn("date", F.to_date("window_end"))
     gold.write.mode("overwrite").option("partitionOverwriteMode", "dynamic").partitionBy("date").parquet(
         str(output_path)
     )
