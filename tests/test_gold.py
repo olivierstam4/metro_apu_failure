@@ -1,5 +1,7 @@
 from datetime import UTC, datetime
 
+from pyspark.sql import functions as F
+
 from metro_apu_failure.config import WindowConfig
 from metro_apu_failure.gold import add_load_starts, make_windows, run_gold
 
@@ -139,3 +141,23 @@ def test_run_gold_partitions_by_window_end_date(spark, tmp_path):
 
     assert (gold_path / "date=2020-03-02").exists()
     assert not (gold_path / "date=2020-03-01").exists()
+
+
+def test_run_gold_one_day_uses_the_evening_before(spark, tmp_path):
+    times = [
+        datetime(2020, 3, 1, 23, 58, tzinfo=UTC),
+        datetime(2020, 3, 1, 23, 59, tzinfo=UTC),
+        datetime(2020, 3, 2, 0, 0, 30, tzinfo=UTC),
+    ]
+    rows = [(time, 1, False, True, 1.0, 1.0, 0.0, 1.0, 1.0, 0, time.date()) for time in times]
+    silver_path = tmp_path / "silver"
+    spark.createDataFrame(rows, schema=SILVER_SCHEMA).write.partitionBy("date").parquet(str(silver_path))
+    gold_path = tmp_path / "gold"
+
+    run_gold(silver_path, gold_path, SMALL_WINDOW, start="2020-03-02", end="2020-03-03")
+
+    assert (gold_path / "date=2020-03-02").exists()
+    assert not (gold_path / "date=2020-03-01").exists()
+    gold = spark.read.parquet(str(gold_path))
+    ends = {row["end"] for row in gold.select(F.date_format("window_end", "yyyy-MM-dd HH:mm").alias("end")).collect()}
+    assert ends == {"2020-03-02 00:00", "2020-03-02 00:01"}

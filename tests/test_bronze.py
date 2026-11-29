@@ -167,3 +167,12 @@ def test_bronze_fails_loud(spark, tmp_path):
 
     with pytest.raises(Py4JJavaError, match="MALFORMED_RECORD"):
         run_bronze(raw_csv, tmp_path / "bronze")
+
+
+def test_bronze_skip_empty(spark, tmp_path):
+    raw_csv = write_csv(tmp_path / "raw.csv", THREE_DAYS)
+    out = tmp_path / "bronze"
+
+    run_bronze(raw_csv, out, start="2026-11-28", end="2026-11-29")  # a day with no rows -> no error
+
+    assert not out.exists()  # nothing, becauase data is from 2020
