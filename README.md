@@ -40,7 +40,12 @@ docs/dataset_info.md     what I found in the data and why I made each decision
 data/                    downloaded data and pipeline output (not in git)
 ```
  
-
+Create a local .env file in the infra/ folder with the following information
+```text
+POSTGRES_USER=<<User>>
+POSTGRES_PASSWORD=<<Password>>
+POSTGRES_DB=<<database>>
+```
 ## Data
 
 **MetroPT-3**: 1,5M+ rows of data consisting of 15 attributes for every 10 s from one train's compressor, ranging from February to August 2020.
