@@ -59,9 +59,24 @@ def run_gold(
     silver_path: str | Path = config.PATHS.silver,
     output_path: str | Path = config.PATHS.gold,
     window: config.WindowConfig = config.WINDOW,
+    start: str | None = None,
+    end: str | None = None,
 ) -> None:
     """Read silver, build windows and write gold partitioned by the date of window_end."""
     spark = get_spark()
     silver = spark.read.parquet(str(silver_path))
+    if start is not None:
+        silver = silver.filter(F.col("date") >= F.date_sub(F.lit(start).cast("date"), 1))
+    if end is not None:
+        silver = silver.filter(F.col("date") < F.lit(end).cast("date"))
+
     gold = make_windows(add_load_starts(silver), window).withColumn("date", F.to_date("window_end"))
-    gold.write.mode("overwrite").partitionBy("date").parquet(str(output_path))
+    if start is not None:
+        gold = gold.filter(F.col("date") >= F.lit(start).cast("date"))
+    if end is not None:
+        gold = gold.filter(F.col("date") < F.lit(end).cast("date"))
+
+    gold = make_windows(add_load_starts(silver), window).withColumn("date", F.to_date("window_end"))
+    gold.write.mode("overwrite").option("partitionOverwriteMode", "dynamic").partitionBy("date").parquet(
+        str(output_path)
+    )
