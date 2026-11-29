@@ -1,3 +1,4 @@
+import argparse
 import logging
 
 from metro_apu_failure.bronze import run_bronze
@@ -8,23 +9,27 @@ from metro_apu_failure.training_set import run_training_set
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
+STEPS = {  # For a modular approach (to show of airflow DAGs)
+    "bronze": run_bronze,
+    "silver": run_silver,
+    "gold": run_gold,
+    "training_set": run_training_set,
+    "train": run_train,
+}
+
 
 def main() -> None:
-    """Run the entire pipeline"""
+    """Run the parts of pipeline with --step argument"""
+    parser = argparse.ArgumentParser(description="Run the pipeline, or one step of it.")
+    parser.add_argument("--step", choices=STEPS, help="run only this step (default will run all steps)")
+    args = parser.parse_args()
     logging.getLogger("mlflow").setLevel(logging.ERROR)  # Hide INFO logs from MLflow
     logging.getLogger("py4j").setLevel(logging.WARNING)  # Hide INFO logs from Py4J
 
-    logging.info("Starting the data processing pipeline...")
-    run_bronze()
-    logging.info("Bronze step completed.")
-    run_silver()
-    logging.info("Silver step completed.")
-    run_gold()
-    logging.info("Gold step completed.")
-    run_training_set()
-    logging.info("Training set step completed.\n Starting model training...")
-    run_train()
-    logging.info("Model training completed.")
+    for name in [args.step] if args.step else STEPS:
+        logging.info("Starting step: %s", name)
+        STEPS[name]()
+        logging.info("Step completed: %s", name)
 
 
 if __name__ == "__main__":
