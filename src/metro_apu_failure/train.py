@@ -69,7 +69,7 @@ def run_train(training_set_path=config.PATHS.training_set) -> None:
         mlflow.log_metrics(new_model)
         if champion_model is not None:
             mlflow.log_metrics({f"champion_{k}": v for k, v in champion_model.items()})
-        mlflow.log_param({"threshold": threshold})
+        mlflow.log_param("threshold", threshold)
         mlflow.set_tag("is_better_than_champion", is_better)
         info = mlflow.sklearn.log_model(
             model,
@@ -79,6 +79,7 @@ def run_train(training_set_path=config.PATHS.training_set) -> None:
         )
     if is_better:
         mlflow.MlflowClient().set_registered_model_alias(MODEL_NAME, "champion", info.registered_model_version)
+        logger.info("Champion is now updated (version {info.registered_model_version})")
 
 
 def eval_champion_on_test(test: pd.DataFrame) -> dict:
