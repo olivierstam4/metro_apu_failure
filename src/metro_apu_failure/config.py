@@ -45,6 +45,10 @@ class PathConfig:
     def episodes(self) -> Path:
         return self.config_dir / "unlabelled_episodes.csv"
 
+    @property
+    def predictions(self) -> Path:
+        return self.data_root / "predictions"
+
 
 @dataclass(frozen=True)
 class DataConfig:
