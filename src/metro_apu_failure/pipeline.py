@@ -3,6 +3,7 @@ import logging
 from datetime import date, timedelta
 
 from metro_apu_failure.bronze import run_bronze
+from metro_apu_failure.config import score_day
 from metro_apu_failure.gold import run_gold
 from metro_apu_failure.silver import run_silver
 from metro_apu_failure.train import run_train
@@ -16,8 +17,9 @@ STEPS = {  # For a modular approach (to show of airflow DAGs)
     "gold": run_gold,
     "training_set": run_training_set,
     "train": run_train,
+    "score": score_day,
 }
-DAILY_STEPS = {"bronze", "silver", "gold"}
+DAILY_STEPS = {"bronze", "silver", "gold", "score"}
 
 
 def main() -> None:
@@ -27,7 +29,7 @@ def main() -> None:
     parser.add_argument(
         "--date",
         type=date.fromisoformat,
-        help="process only this day for bronze, silver and gold only (format YYYY-MM-DD)",
+        help="process only this day for bronze, silver, gold and scoreonly (format YYYY-MM-DD)",
     )
     args = parser.parse_args()
     logging.getLogger("mlflow").setLevel(logging.ERROR)  # Hide INFO logs from MLflow
