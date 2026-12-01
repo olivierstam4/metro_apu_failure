@@ -23,7 +23,7 @@ dag = DAG(
     is_paused_upon_creation=False,
 )
 
-bronze_task = DockerOperator(
+bronze = DockerOperator(
     task_id="bronze",
     docker_url="unix://var/run/docker.sock",
     image="metro-apu-failure:latest",
@@ -35,7 +35,7 @@ bronze_task = DockerOperator(
     dag=dag,
 )
 
-silver_task = DockerOperator(
+silver = DockerOperator(
     task_id="silver",
     docker_url="unix://var/run/docker.sock",
     image="metro-apu-failure:latest",
@@ -47,7 +47,7 @@ silver_task = DockerOperator(
     dag=dag,
 )
 
-gold_task = DockerOperator(
+gold = DockerOperator(
     task_id="gold",
     docker_url="unix://var/run/docker.sock",
     image="metro-apu-failure:latest",
@@ -59,4 +59,16 @@ gold_task = DockerOperator(
     dag=dag,
 )
 
-bronze_task >> silver_task >> gold_task
+score = DockerOperator(
+    task_id="score",
+    docker_url="unix://var/run/docker.sock",
+    image="metro-apu-failure:latest",
+    command="python -m metro_apu_failure.pipeline --step score --date {{ ds }}",
+    network_mode="infra_default",
+    environment={"MLFLOW_TRACKING_URI": "http://mlflow:5000", "DATA_ROOT": "/app/data"},
+    mounts=[Mount(source=os.environ["HOST_DATA_DIR"], target="/app/data", type="bind")],
+    mount_tmp_dir=False,
+    dag=dag,
+)
+
+bronze >> silver >> gold >> score

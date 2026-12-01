@@ -18,10 +18,16 @@ class Model:
     def load_model_from_mlflow(self, model_name: str, alias: str = "champion") -> None:
         client = mlflow.MlflowClient()
         version = client.get_model_version_by_alias(model_name, alias)
+        self.version = version.version
         self.threshold = float(client.get_run(version.run_id).data.params["threshold"])
         self.model = mlflow.sklearn.load_model(f"models:/{model_name}/{version.version}")
 
+    def predict_batch(self, features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Failure probability for a batch of windows, and whether it crosses the threshold."""
+        probabilities = self.model.predict_proba(features)[:, 1]
+        return probabilities, probabilities > self.threshold
+
     def predict(self, features: pd.DataFrame) -> tuple[float, bool]:
         """Failure probability for one window, and whether it crosses the threshold."""
-        probability = float(self.model.predict_proba(features)[0][1])
-        return probability, probability > self.threshold
+        probabilities, failures = self.predict_batch(features)
+        return float(probabilities[0]), bool(failures[0])
