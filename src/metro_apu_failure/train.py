@@ -79,7 +79,7 @@ def run_train(training_set_path=config.PATHS.training_set) -> None:
         )
     if is_better:
         mlflow.MlflowClient().set_registered_model_alias(MODEL_NAME, "champion", info.registered_model_version)
-        logger.info("Champion is now updated (version {info.registered_model_version})")
+        logger.info(f"Champion is now updated (version {info.registered_model_version})")
 
 
 def eval_champion_on_test(test: pd.DataFrame) -> dict:
