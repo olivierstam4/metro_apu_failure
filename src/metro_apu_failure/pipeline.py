@@ -3,8 +3,8 @@ import logging
 from datetime import date, timedelta
 
 from metro_apu_failure.bronze import run_bronze
-from metro_apu_failure.config import score_day
 from metro_apu_failure.gold import run_gold
+from metro_apu_failure.score import score_day
 from metro_apu_failure.silver import run_silver
 from metro_apu_failure.train import run_train
 from metro_apu_failure.training_set import run_training_set
