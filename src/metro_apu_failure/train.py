@@ -43,7 +43,8 @@ def evaluate(test: pd.DataFrame, pred) -> dict:
 
 
 def run_train(training_set_path=config.PATHS.training_set) -> None:
-    """Train on the train split, evaluate the rule and the model on test, register the model as champion."""
+    """Train on the train split, evaluate the rule and the model on test,
+    register the model as champion if better than original."""
     data = pd.read_parquet(training_set_path)
     train, test = data[data["split"] == "train"], data[data["split"] == "test"]
 
@@ -54,7 +55,10 @@ def run_train(training_set_path=config.PATHS.training_set) -> None:
     # move from hard 0-1 to proibabilities to allow for threshold tuning
     val_proba = model.predict_proba(val[FEATURES])[:, 1]
     # change threshold so the simple model works better with the poor data we use.
-    threshold = min(t for t in (0.5, 0.4, 0.3, 0.2, 0.1) if evaluate(val, val_proba > t)["false_alarms_per_week"] <= 1)
+    threshold = min(
+        (t for t in (0.5, 0.4, 0.3, 0.2, 0.1) if evaluate(val, val_proba > t)["false_alarms_per_week"] <= 1),
+        default=0.5,
+    )
 
     new_model = evaluate(test, model.predict_proba(test[FEATURES])[:, 1] > threshold)
     logger.info("random forest: %s", new_model)
@@ -82,7 +86,7 @@ def run_train(training_set_path=config.PATHS.training_set) -> None:
         logger.info(f"Champion is now updated (version {info.registered_model_version})")
 
 
-def eval_champion_on_test(test: pd.DataFrame) -> dict:
+def eval_champion_on_test(test: pd.DataFrame) -> dict | None:
     """Load the champion model from MLflow and evaluate it on the test set."""
     model = Model()
     try:
