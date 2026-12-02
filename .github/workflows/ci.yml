@@ -25,3 +25,28 @@ jobs:
 
       - name: Test
         run: make test
+
+  test_build_image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v4
+      - name: set up docker
+        uses: docker/setup-buildx-action@v3
+
+      - name: build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/build/Dockerfile
+          tags: metro-apu_failure:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: test image
+        run: |
+          docker run -d --name api -p 8000:8000 metro-apu-failure:ci
+          sleep 10
+          curl --fail localhost:8000/health
+            
