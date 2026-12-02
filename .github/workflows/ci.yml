@@ -39,7 +39,7 @@ jobs:
         with:
           context: .
           file: infra/build/Dockerfile
-          tags: metro-apu_failure:ci
+          tags: metro-apu-failure:ci
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
