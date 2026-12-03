@@ -46,4 +46,12 @@ train = DockerOperator(
     dag=dag,
 )
 
-training_set >> train
+reload_api = DockerOperator(
+    task_id="reload_api",
+    http_conn_id="metro_api",
+    endpoint="/reload_model",
+    method="POST",
+    dag=dag,
+)
+
+training_set >> train >> reload_api

@@ -1,14 +1,14 @@
 import random
 from datetime import datetime, timedelta
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from fastapi.testclient import TestClient
 
-from metro_apu_failure.api import app
+from metro_apu_failure import api
 from metro_apu_failure.train import FEATURES
 
-client = TestClient(app)
+client = TestClient(api.app)
 
 
 def make_readings(minutes: int) -> list[dict]:
@@ -73,3 +73,44 @@ def test_predict_90_minutes_scores_the_last_window():
     features = get_model.return_value.predict.call_args.args[0]
     assert list(features.columns) == FEATURES
     assert len(features) == 1
+
+
+def test_reload_with_new_model():
+    old = Mock(version="1")
+    new = Mock(version="2")
+    with (
+        patch.object(api, "_model", old),
+        patch("metro_apu_failure.api.check_model_version", return_value="2"),
+        patch("metro_apu_failure.api.load_champion", return_value=new),
+    ):
+        response = client.post("/reload_model")
+        assert api._model is new
+    assert response.json() == {"status": "reloaded", "current_version": "2", "previous_version": "1"}
+
+
+def test_reload_same_model():
+    old = Mock(version="13")
+    with (
+        patch.object(api, "_model", old),
+        patch("metro_apu_failure.api.check_model_version", return_value="13"),
+        patch("metro_apu_failure.api.load_champion") as load_champion,
+    ):
+        response = client.post("/reload_model")
+        assert api._model is old
+
+    assert response.json() == {"status": "no_change", "version": "13"}
+    load_champion.assert_not_called()
+
+
+def test_reload_failed_reload():
+    old = Mock(version="13")
+    with (
+        patch.object(api, "_model", old),
+        patch("metro_apu_failure.api.check_model_version", return_value="14"),
+        patch("metro_apu_failure.api.load_champion", side_effect=RuntimeError("mlflow down")),
+    ):
+        response = client.post("/reload_model")
+        assert api._model is old
+
+    assert response.status_code == 503
+    assert "still serving version 13" in response.json()["detail"]
