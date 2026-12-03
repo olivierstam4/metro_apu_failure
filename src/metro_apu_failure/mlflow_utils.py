@@ -31,3 +31,10 @@ class Model:
         """Failure probability for one window, and whether it crosses the threshold."""
         probabilities, failures = self.predict_batch(features)
         return float(probabilities[0]), bool(failures[0])
+
+
+def check_model_version(model_name: str, alias: str = "champion") -> str:
+    """Return the version of the model registered in MLflow under the given alias."""
+    client = mlflow.MlflowClient()
+    version = client.get_model_version_by_alias(model_name, alias)
+    return version.version
