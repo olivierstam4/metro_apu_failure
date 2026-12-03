@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 
 from airflow import DAG
 from airflow.providers.docker.operators.docker import DockerOperator
+from airflow.providers.http.operators.http import HttpOperator
 from docker.types import Mount
 
 default_args = {
@@ -46,7 +47,7 @@ train = DockerOperator(
     dag=dag,
 )
 
-reload_api = DockerOperator(
+reload_api = HttpOperator(
     task_id="reload_api",
     http_conn_id="metro_api",
     endpoint="/reload_model",
