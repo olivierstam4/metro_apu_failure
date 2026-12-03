@@ -69,6 +69,7 @@ services:
       - _AIRFLOW_DB_MIGRATE=true
       - AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS=true # for actual use do not do this, use proper authentication :)
       - HOST_DATA_DIR=${HOST_DATA_DIR} # add this to .env
+      - AIRFLOW_CONN_METRO_API=http://app:8000
     volumes:
       - ./airflow/dags/:/opt/airflow/dags
       - /var/run/docker.sock:/var/run/docker.sock
