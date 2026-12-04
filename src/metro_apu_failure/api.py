@@ -1,7 +1,11 @@
+import logging
+import os
+import threading
 from datetime import datetime
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
+from fastapi.concurrency import asynccontextmanager
 from pydantic import BaseModel, Field
 
 from metro_apu_failure.gold import add_load_starts, make_windows
@@ -10,8 +14,30 @@ from metro_apu_failure.silver import add_quality_flags
 from metro_apu_failure.spark import get_spark
 from metro_apu_failure.train import FEATURES, MODEL_NAME
 
+logger = logging.getLogger(__name__)
 app = FastAPI(title="Metro APU failure detection")
 _model: Model | None = None  # cached model, loaded when succesful reload
+RELOAD_INTERVAL_SECS = int(os.environ.get("RELOAD_INTERVAL_SECS", "60"))
+
+
+def poll_for_new_champion(stop: threading.Event) -> None:
+    """Every interval, switch to a new champion if there is one. Errors are logged, never fatal."""
+    while not stop.wait(RELOAD_INTERVAL_SECS):
+        try:
+            reload_champion()
+        except Exception:
+            logger.exception("polling reload failed, keeping the current model")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    stop = threading.Event()
+    threading.Thread(target=poll_for_new_champion, args=(stop,), daemon=True).start()
+    yield  # the app runs here
+    stop.set()
+
+
+app = FastAPI(title="Metro APU failure detection", lifespan=lifespan)
 
 
 class Reading(BaseModel):
@@ -57,24 +83,29 @@ def get_model() -> Model:
     return _model
 
 
-@app.post("/reload_model")
-def reload_model() -> dict:
+def reload_champion() -> dict:
     """Reload the latest model after new one has been trained AND registered in MLFLOW
     Make sure to only replace the model once the new model is loaded!"""
     global _model
     previous_version = _model.version if _model else None
-    try:
-        set_tracking_uri()
-        latest_version = check_model_version(MODEL_NAME)
-        if latest_version == previous_version:
-            return {"status": "no_change", "version": latest_version}
-        new_model = load_champion()
-    except Exception as error:
-        raise HTTPException(
-            status_code=503, detail=f"Failed to load new model: {error}, still serving version {previous_version}"
-        ) from error
+    set_tracking_uri()
+    latest_version = check_model_version(MODEL_NAME)
+    if latest_version == previous_version:
+        return {"status": "no_change", "version": latest_version}
+    new_model = load_champion()
     _model = new_model
     return {"status": "reloaded", "current_version": _model.version, "previous_version": previous_version}
+
+
+@app.post("/reload_model")
+def reload_model() -> dict:
+    current_version = _model.version if _model else None
+    try:
+        return reload_champion()
+    except Exception as error:
+        raise HTTPException(
+            status_code=503, detail=f"reload failed: {error}, still serving version {current_version}"
+        ) from error
 
 
 @app.post("/predict")
