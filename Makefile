@@ -1,4 +1,4 @@
-.PHONY: setup lint format test data pipeline docker-build up down train logs
+.PHONY: setup lint format test data pipeline docker-build up down train logs cluster-up cluster-down
 
 setup:
 	uv sync
@@ -24,11 +24,22 @@ pipeline:
 docker-build:
 	docker build -f infra/build/Dockerfile -t metro-apu-failure .
 
-up:
+docker-up:
 	docker compose -f infra/docker-compose.yaml up -d --build
-down:
+
+docker-down:
 	docker compose -f infra/docker-compose.yaml down
+
 train:
 	docker compose -f infra/docker-compose.yaml run --rm pipeline
+
 logs:
 	docker compose -f infra/docker-compose.yaml logs -f app
+
+cluster-up:
+	kind create cluster --name metro --config infra/k8s/kind-config.yaml
+	kind load docker-image metro-apu-failure:latest --name metro
+	kubectl apply -f infra/k8s/configmap.yaml -f infra/k8s/deployment.yaml -f infra/k8s/service.yaml
+
+cluster-down:
+	kind delete cluster --name metro

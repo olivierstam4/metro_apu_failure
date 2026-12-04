@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metro-app-deployment
+  labels:
+    app: metro-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: metro-app
+  template:
+    metadata:
+      labels:
+        app: metro-app
+    spec:
+      containers:
+        - name: metro-app-container
+          image: metro-apu-failure:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: metro-app-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe: # thought about this after assignment 6
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "250m"
+            limits:
+              memory: "2Gi"

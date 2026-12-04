@@ -1,4 +1,5 @@
 import random
+import threading
 from datetime import datetime, timedelta
 from unittest.mock import Mock, patch
 
@@ -85,7 +86,7 @@ def test_reload_with_new_model():
     ):
         response = client.post("/reload_model")
         assert api._model is new
-    assert response.json() == {"status": "reloaded", "current_version": "2", "previous_version": "1"}
+        assert response.json() == {"status": "reloaded", "current_version": "2", "previous_version": "1"}
 
 
 def test_reload_same_model():
@@ -114,3 +115,22 @@ def test_reload_failed_reload():
 
     assert response.status_code == 503
     assert "still serving version 13" in response.json()["detail"]
+
+
+def test_polling_keeps_going_after_a_failed_reload():
+    stop = threading.Event()
+    calls = []
+
+    def fake_reload():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("mlflow down")
+        stop.set()
+
+    with (
+        patch("metro_apu_failure.api.reload_champion", side_effect=fake_reload),
+        patch.object(api, "RELOAD_INTERVAL_SECS", 0),
+    ):
+        api.poll_for_new_champion(stop)
+
+    assert len(calls) == 2
