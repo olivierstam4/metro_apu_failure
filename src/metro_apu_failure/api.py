@@ -15,7 +15,8 @@ from metro_apu_failure.spark import get_spark
 from metro_apu_failure.train import FEATURES, MODEL_NAME
 
 logger = logging.getLogger(__name__)
-app = FastAPI(title="Metro APU failure detection")
+
+
 _model: Model | None = None  # cached model, loaded when succesful reload
 RELOAD_INTERVAL_SECS = int(os.environ.get("RELOAD_INTERVAL_SECS", "60"))
 
