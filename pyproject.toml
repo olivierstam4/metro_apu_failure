@@ -12,6 +12,7 @@ dependencies = [
     "mlflow>=3.18.0",
     "pandas>=2.2,<3",
     "prometheus-client>=0.26.0",
+    "prometheus-fastapi-instrumentator>=8.1.0",
     "pyarrow>=26.0.1",
     "pyspark>=4.3.0",
     "scikit-learn>=1.9.1",
