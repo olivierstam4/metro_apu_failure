@@ -1,11 +1,13 @@
 import logging
 import os
 import threading
+from contextlib import asynccontextmanager
 from datetime import datetime
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from fastapi.concurrency import asynccontextmanager
+from prometheus_client import Counter, Histogram, Info
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
 from metro_apu_failure.gold import add_load_starts, make_windows
@@ -14,11 +16,30 @@ from metro_apu_failure.silver import add_quality_flags
 from metro_apu_failure.spark import get_spark
 from metro_apu_failure.train import FEATURES, MODEL_NAME
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+
+class Reading(BaseModel):
+    timestamp: datetime
+    TP2: float
+    TP3: float
+    H1: float
+    DV_pressure: float
+    Reservoirs: float
+    Oil_temperature: float
+    Motor_current: float
+    COMP: int
+    LPS: int
+
+
+class PredictRequest(BaseModel):
+    readings: list[Reading] = Field(min_length=1, max_length=1000, description="List of readings to predict on")
 
 
 _model: Model | None = None  # cached model, loaded when succesful reload
 RELOAD_INTERVAL_SECS = int(os.environ.get("RELOAD_INTERVAL_SECS", "60"))
+APP_NAME = "metro"
 
 
 def poll_for_new_champion(stop: threading.Event) -> None:
@@ -40,22 +61,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Metro APU failure detection", lifespan=lifespan)
 
+Instrumentator(excluded_handlers=["/health", "/metrics"]).instrument(app, metric_namespace=APP_NAME).expose(app)
 
-class Reading(BaseModel):
-    timestamp: datetime
-    TP2: float
-    TP3: float
-    H1: float
-    DV_pressure: float
-    Reservoirs: float
-    Oil_temperature: float
-    Motor_current: float
-    COMP: int
-    LPS: int
-
-
-class PredictRequest(BaseModel):
-    readings: list[Reading] = Field(min_length=1, max_length=1000, description="List of readings to predict on")
+model_info = Info(f"{APP_NAME}_model_info", "Model version info")
+prediction_counter = Counter(f"{APP_NAME}_predictions_total", "Total number of predictions made", labelnames=["pred"])
+data_quality_counter = Counter(f"{APP_NAME}_data_quality", "Data quality issue counter", labelnames=["quality_issue"])
+average_loading_histogram = Histogram(
+    f"{APP_NAME}_average_loading_seconds",
+    "Average loading time of the model",
+    buckets=[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+)
 
 
 @app.get("/")
@@ -81,6 +96,7 @@ def get_model() -> Model:
     global _model
     if _model is None:
         _model = load_champion()
+    model_info.info({"version": str(_model.version), "model_name": MODEL_NAME})
     return _model
 
 
@@ -92,9 +108,13 @@ def reload_champion() -> dict:
     set_tracking_uri()
     latest_version = check_model_version(MODEL_NAME)
     if latest_version == previous_version:
+        logger.info(f"No new model available (current version {latest_version})")
+
         return {"status": "no_change", "version": latest_version}
     new_model = load_champion()
     _model = new_model
+    model_info.info({"version": str(_model.version), "model_name": MODEL_NAME})
+    logger.info(f"Reloaded model version {latest_version} (previous version {previous_version})")
     return {"status": "reloaded", "current_version": _model.version, "previous_version": previous_version}
 
 
@@ -122,8 +142,13 @@ def predict(request: PredictRequest) -> dict:
     current = windows[windows["window_end"] == window_end]  # the window that ends at that mark
 
     if current.empty or not current["is_usable"].iloc[0]:  # if there is no usable window, return insufficient_data
+        logger.warning(f"Insufficient data for window ending at {window_end}")
+        data_quality_counter.labels(quality_issue="insufficient_data").inc()
         return {"window_end": window_end.isoformat(), "status": "insufficient_data"}
+
+    average_loading_histogram.observe(current["avg_loading"].iloc[0])
     probability, failure = get_model().predict(current[FEATURES])
+    prediction_counter.labels(pred="failure" if failure else "no_failure").inc()
     return {
         "window_end": window_end.isoformat(),
         "status": "ok",
