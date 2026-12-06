@@ -66,7 +66,8 @@ services:
     depends_on:
       - prometheus_push_gateway
     volumes:
-      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./telemetry/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./telemetry/alerts.yml:/etc/prometheus/alerts.yml
     ports:
       - "9090:9090"
     healthcheck:
@@ -82,6 +83,19 @@ services:
       test: wget http://localhost:9091/metrics -S -O - || exit 1
       retries: 3
       interval: 5s
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    volumes:
+      - "./telemetry/grafana.yml:/etc/grafana/provisioning/datasources/prometheus.yml"
+      - "./telemetry/grafana_dashboards.yml:/etc/grafana/provisioning/dashboards/metro.yml"
+      # - "./telemetry/grafana_dashboard.json:/etc/grafana/provisioning/dashboards/metro.json"
+
   airflow:
     image: apache/airflow:3.1.0-python3.10
     command: airflow standalone
