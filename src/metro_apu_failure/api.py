@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from prometheus_client import Counter, Histogram, Info
+from prometheus_client import Counter, Gauge, Histogram, Info
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
@@ -78,6 +78,16 @@ average_loading_histogram = Histogram(
     buckets=[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
 )
 
+max_reading_gap_histogram = Histogram(
+    f"{APP_NAME}_max_reading_gap_seconds",
+    "Largest time between sensor readings",
+    buckets=[5, 8, 9, 10, 11, 12, 15, 20, 30, 60, 300, 900, 3600],
+)
+
+probability_gauge = Gauge(f"{APP_NAME}_failure_probability", "Failure prob latest prediction")
+window_end_gauge = Gauge(f"{APP_NAME}_window_end_timestamp_seconds", "end time of latest window")
+oil_temperature_gauge = Gauge(f"{APP_NAME}_oil_temperature", "Mean oil temperature of the latest window")
+
 
 @app.get("/")
 def root():
@@ -139,12 +149,18 @@ def reload_model() -> dict:
 def predict(request: PredictRequest) -> dict:
     """Score the latest 60-minute window of the given readings."""
     rows = [reading.model_dump() for reading in request.readings]
+
+    gaps = pd.Series([row.timestamp for row in request.readings]).sort_values().diff().dt.total_seconds()
+    if gaps.notna().any():
+        max_reading_gap_histogram.observe(float(gaps.max()))
+
     readings = get_spark().createDataFrame(pd.DataFrame(rows))
     windows = make_windows(add_load_starts(add_quality_flags(readings))).toPandas()
 
     # the window that ends at the first 5-minute mark after the last reading
     last = max(reading.timestamp for reading in request.readings)  # last reading
     window_end = pd.Timestamp(last).floor("5min") + pd.Timedelta(minutes=5)  # next 5-minute mark
+    window_end_gauge.set(window_end.timestamp())
     current = windows[windows["window_end"] == window_end]  # the window that ends at that mark
 
     if current.empty or not current["is_usable"].iloc[0]:  # if there is no usable window, return insufficient_data
@@ -153,7 +169,9 @@ def predict(request: PredictRequest) -> dict:
         return {"window_end": window_end.isoformat(), "status": "insufficient_data"}
 
     average_loading_histogram.observe(current["avg_loading"].iloc[0])
+    oil_temperature_gauge.set(float(current["avg_Oil_temperature"].iloc[0]))
     probability, failure = get_model().predict(current[FEATURES])
+    probability_gauge.set(float(probability))
     prediction_counter.labels(pred="failure" if failure else "no_failure").inc()
     return {
         "window_end": window_end.isoformat(),
