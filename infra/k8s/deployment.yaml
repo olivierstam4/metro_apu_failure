@@ -5,7 +5,7 @@ metadata:
   labels:
     app: metro-app
 spec:
-  replicas: 2
+  replicas: 1 # set to 1 for now, prometheus will scrape metrics from this single instance (bug fix)
   selector:
     matchLabels:
       app: metro-app
