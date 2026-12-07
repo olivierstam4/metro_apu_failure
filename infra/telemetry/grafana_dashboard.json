@@ -864,7 +864,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "metro_model_info_info",
+                        "expr": "metro_model_info",
                         "interval": "",
                         "legendFormat": "{{model_name}} version {{version}}",
                         "range": true
