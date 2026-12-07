@@ -63,12 +63,18 @@ app = FastAPI(title="Metro APU failure detection", lifespan=lifespan)
 
 Instrumentator(excluded_handlers=["/health", "/metrics"]).instrument(app, metric_namespace=APP_NAME).expose(app)
 
-model_info = Info(f"{APP_NAME}_model_info", "Model version info")
+model_info = Info(f"{APP_NAME}_model", "Model version info")
+
 prediction_counter = Counter(f"{APP_NAME}_predictions_total", "Total number of predictions made", labelnames=["pred"])
+for pred in ("failure", "no_failure"):
+    prediction_counter.labels(pred=pred)
+
 data_quality_counter = Counter(f"{APP_NAME}_data_quality", "Data quality issue counter", labelnames=["quality_issue"])
+data_quality_counter.labels(quality_issue="insufficient_data")
+
 average_loading_histogram = Histogram(
-    f"{APP_NAME}_average_loading_seconds",
-    "Average loading time of the model",
+    f"{APP_NAME}_average_loading_ratio",
+    "Average share of loading time",
     buckets=[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
 )
 
