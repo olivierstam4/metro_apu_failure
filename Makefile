@@ -1,4 +1,4 @@
-.PHONY: setup lint format test data pipeline docker-build up down train logs cluster-up cluster-down
+.PHONY: setup lint format test data pipeline docker-build docker-up docker-down train logs cluster-up cluster-down
 
 setup:
 	uv sync
