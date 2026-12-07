@@ -163,7 +163,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "metro_oil_temperature",
+                        "expr": "max(metro_oil_temperature)",
                         "legendFormat": "__auto",
                         "range": true
                       },
@@ -259,7 +259,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "metro_window_end_timestamp_seconds * 1000",
+                        "expr": "max(metro_window_end_timestamp_seconds) * 1000",
                         "legendFormat": "__auto",
                         "range": true
                       },
@@ -405,7 +405,7 @@
           "description": "",
           "id": 13,
           "links": [],
-          "title": "New panelRequest per second",
+          "title": "Requests per second",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -654,7 +654,7 @@
           "description": "",
           "id": 3,
           "links": [],
-          "title": "Average loading (input drift): p50 / p95",
+          "title": "Average loading (input shift): p50 / p95",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -1047,8 +1047,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "metro_failure_probability",
-                        "legendFormat": "{{instance}}",
+                        "expr": "max(metro_failure_probability)",
+                        "legendFormat": "failure probability",
                         "range": true
                       },
                       "version": "v0"
@@ -1064,16 +1064,54 @@
           "description": "",
           "id": 7,
           "links": [],
-          "title": "% predicted failure windows",
+          "title": "Failure probability",
           "vizConfig": {
-            "group": "__unconfigured-panel",
+            "group": "gauge",
             "kind": "VizConfig",
             "spec": {
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "max": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "orange",
+                        "value": 0.1
+                      },
+                      {
+                        "color": "red",
+                        "value": 0.5
+                      }
+                    ]
+                  },
+                  "unit": "percentunit"
+                },
                 "overrides": []
               },
-              "options": {}
+              "options": {
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "auto",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showThresholdLabels": false,
+                "showThresholdMarkers": true,
+                "sizing": "auto"
+              }
             },
             "version": "13.2.7"
           }
@@ -1115,7 +1153,7 @@
           "description": "",
           "id": 8,
           "links": [],
-          "title": "Failure probability",
+          "title": "% predicted failure windows",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",
