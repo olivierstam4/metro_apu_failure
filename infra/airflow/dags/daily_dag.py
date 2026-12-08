@@ -87,4 +87,4 @@ drift = DockerOperator(
     dag=dag,
 )
 
-bronze >> silver >> gold >> score >> drift
+bronze >> silver >> gold >> [score, drift]
