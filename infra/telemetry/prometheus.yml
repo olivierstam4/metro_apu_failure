@@ -1,4 +1,5 @@
 global:
+  evaluation_interval: 15s
   scrape_interval: 2s
 scrape_configs:
   - job_name: prometheus
