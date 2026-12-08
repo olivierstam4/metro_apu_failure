@@ -1,0 +1,35 @@
+groups:
+  - name: metro
+    rules:
+      - alert: ApiDown
+        expr: up{job="metro_apu_failure", instance="app:8000"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API {{ $labels.instance }} is down for more than 1 minute"
+
+      - alert: DataQualityIssues
+        expr: sum by (quality_issue) (rate(metro_data_quality_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.quality_issue }}: {{ $value | printf \"%.2f\" }} requests/s for 5 minutes"
+
+      - alert: HighPSI
+        # thresholds: 95th percentile of daily PSI on the training days themselves, not 0.25
+        expr: >
+          metro_drift_psi{feature="avg_loading"} > 6.5
+          or metro_drift_psi{feature="avg_Oil_temperature"} > 6.9
+        labels:
+          severity: warning
+        annotations:
+          summary: "Drift on {{ $labels.feature }}: PSI {{ $value | printf \"%.2f\" }}"
+
+      - alert: DriftJobStale
+        expr: time() - push_time_seconds{job="drift"} > 25 * 3600
+        labels:
+          severity: warning
+        annotations:
+          summary: "Drift job has not pushed for {{ $value | humanizeDuration }}"
