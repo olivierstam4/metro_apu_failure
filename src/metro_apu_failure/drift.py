@@ -28,7 +28,7 @@ def make_reference(train: pd.DataFrame, drift: config.DriftConfig = config.DRIFT
         edges = np.unique(np.quantile(train[feature], bins))
         reference[feature] = {
             "edges": edges.tolist(),
-            "share": bin_share(train[feature], edges).tolist(),
+            "shares": bin_share(train[feature], edges).tolist(),
         }
     return reference
 
@@ -68,7 +68,7 @@ def get_drift(
     set_tracking_uri()
     reference = get_reference(drift.reference_file)
     registry = CollectorRegistry()
-    gauge = Gauge("metro_psi", "PSI against training windows", ["feature"], registry=registry)
+    gauge = Gauge("metro_drift_psi", "PSI against training windows", ["feature"], registry=registry)
     for feature in drift.features:
         value = get_psi(reference[feature]["shares"], bin_share(windows[feature], reference[feature]["edges"]))
         gauge.labels(feature=feature).set(value)
