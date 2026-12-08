@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from unittest import mock
 
 import numpy as np
@@ -85,7 +85,8 @@ def test_get_drift_pushes_psi(spark, tmp_path):
     registry = push.call_args.kwargs["registry"]
     assert registry.get_sample_value("metro_drift_psi", {"feature": "avg_loading"}) > 0.25
     assert registry.get_sample_value("metro_drift_psi", {"feature": "avg_Oil_temperature"}) < 0.1
-    assert registry.get_sample_value("last_drift_time") > 0
+    july_15 = datetime(2020, 7, 15, tzinfo=UTC).timestamp()
+    assert registry.get_sample_value("metro_drift_data_day_timestamp_seconds") == july_15
 
 
 def test_get_drift_little_windows(spark, tmp_path):

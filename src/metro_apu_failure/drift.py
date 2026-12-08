@@ -73,6 +73,7 @@ def get_drift(
         value = get_psi(reference[feature]["shares"], bin_share(windows[feature], reference[feature]["edges"]))
         gauge.labels(feature=feature).set(value)
         logger.info(f"PSI {feature} = {value:.3f}")
-    last_run = Gauge("last_drift_time", "Last drift push", registry=registry)
-    last_run.set_to_current_time()
+    if start is not None:
+        data_day = Gauge("metro_drift_data_day_timestamp_seconds", "Day the PSI describes", registry=registry)
+        data_day.set(pd.Timestamp(start, tz="UTC").timestamp())
     push_to_gateway(os.environ.get("PUSHGATEWAY_URL", "localhost:9091"), job="drift", registry=registry)

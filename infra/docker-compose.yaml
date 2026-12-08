@@ -114,6 +114,13 @@ services:
       retries: 3
       interval: 5s
 
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./telemetry/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+
 volumes:
   postgres_data:
   mlflow_artifacts:
