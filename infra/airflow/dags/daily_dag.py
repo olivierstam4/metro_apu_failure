@@ -79,7 +79,7 @@ drift = DockerOperator(
     network_mode="infra_default",
     environment={
         "MLFLOW_TRACKING_URI": "http://mlflow:5000",
-        "PUSHGATEWAY_URL": "http://pushgateway:9091",
+        "PUSHGATEWAY_URL": "http://prometheus_push_gateway:9091",
         "DATA_ROOT": "/app/data",
     },
     mounts=[Mount(source=os.environ["HOST_DATA_DIR"], target="/app/data", type="bind")],
