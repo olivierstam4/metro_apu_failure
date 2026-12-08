@@ -130,6 +130,7 @@ class DriftConfig:
     drift_bins: int = 10
     min_windows: int = 100
     drift_epsilon: float = 1e-4
+    reference_file: Path = "drift_reference.json"
 
 
 PATHS = PathConfig()
