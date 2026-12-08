@@ -6,7 +6,7 @@ import mlflow
 import mlflow.sklearn
 import pandas as pd
 
-MODEL_NAME = "metro_apu_failure"
+MODEL_NAME = "metro-apu-failure"
 
 
 def set_tracking_uri() -> None:
