@@ -71,4 +71,20 @@ score = DockerOperator(
     dag=dag,
 )
 
-bronze >> silver >> gold >> score
+drift = DockerOperator(
+    task_id="drift",
+    docker_url="unix://var/run/docker.sock",
+    image="metro-apu-failure:latest",
+    command="python -m metro_apu_failure.pipeline --step drift --date {{ ds }}",
+    network_mode="infra_default",
+    environment={
+        "MLFLOW_TRACKING_URI": "http://mlflow:5000",
+        "PUSHGATEWAY_URL": "http://prometheus_push_gateway:9091",
+        "DATA_ROOT": "/app/data",
+    },
+    mounts=[Mount(source=os.environ["HOST_DATA_DIR"], target="/app/data", type="bind")],
+    mount_tmp_dir=False,
+    dag=dag,
+)
+
+bronze >> silver >> gold >> [score, drift]

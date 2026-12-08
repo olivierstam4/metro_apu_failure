@@ -6,6 +6,8 @@ import mlflow
 import mlflow.sklearn
 import pandas as pd
 
+MODEL_NAME = "metro-apu-failure"
+
 
 def set_tracking_uri() -> None:
     """Use the MLflow server in MLFLOW_TRACKING_URI, or the local mlflow.db file."""

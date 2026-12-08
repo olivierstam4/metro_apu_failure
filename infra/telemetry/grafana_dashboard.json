@@ -163,7 +163,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "metro_oil_temperature",
+                        "expr": "max(metro_oil_temperature)",
                         "legendFormat": "__auto",
                         "range": true
                       },
@@ -259,7 +259,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "metro_window_end_timestamp_seconds * 1000",
+                        "expr": "max(metro_window_end_timestamp_seconds) * 1000",
                         "legendFormat": "__auto",
                         "range": true
                       },
@@ -338,9 +338,17 @@
                   "spec": {
                     "hidden": false,
                     "query": {
-                      "group": "",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
                       "kind": "DataQuery",
-                      "spec": {},
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "metro_drift_psi",
+                        "legendFormat": "{{feature}}",
+                        "range": true
+                      },
                       "version": "v0"
                     },
                     "refId": "A"
@@ -351,19 +359,160 @@
               "transformations": []
             }
           },
-          "description": "",
+          "description": "PSI of the last drift run against the champion's training windows. Red above the 95th percentile of the training days themselves (6.5 loading, 6.9 oil), not the usual 0.25: one day of overlapping windows always scores high.",
           "id": 12,
           "links": [],
-          "title": "Placeholder for PSI",
+          "title": "Drift (PSI) per feature",
           "vizConfig": {
-            "group": "__unconfigured-panel",
+            "group": "stat",
             "kind": "VizConfig",
             "spec": {
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "decimals": 2,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 6.5
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "avg_Oil_temperature",
+                      "scope": "series"
+                    },
+                    "properties": [
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "red",
+                              "value": 6.9
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "colorMode": "background",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              }
+            },
+            "version": "13.2.7"
+          }
+        }
+      },
+      "panel-14": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max(last_drift_time) * 1000",
+                        "legendFormat": "last drift run",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "When the drift job last pushed to the Pushgateway. Should be less than a day ago.",
+          "id": 14,
+          "links": [],
+          "title": "Last drift run",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  "unit": "dateTimeFromNow"
+                },
                 "overrides": []
               },
-              "options": {}
+              "options": {
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
+              }
             },
             "version": "13.2.7"
           }
@@ -405,7 +554,7 @@
           "description": "",
           "id": 13,
           "links": [],
-          "title": "New panelRequest per second",
+          "title": "Requests per second",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -654,7 +803,7 @@
           "description": "",
           "id": 3,
           "links": [],
-          "title": "Average loading (input drift): p50 / p95",
+          "title": "Average loading (input shift): p50 / p95",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -1047,8 +1196,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "metro_failure_probability",
-                        "legendFormat": "{{instance}}",
+                        "expr": "max(metro_failure_probability)",
+                        "legendFormat": "failure probability",
                         "range": true
                       },
                       "version": "v0"
@@ -1064,16 +1213,54 @@
           "description": "",
           "id": 7,
           "links": [],
-          "title": "% predicted failure windows",
+          "title": "Failure probability",
           "vizConfig": {
-            "group": "__unconfigured-panel",
+            "group": "gauge",
             "kind": "VizConfig",
             "spec": {
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "max": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "orange",
+                        "value": 0.1
+                      },
+                      {
+                        "color": "red",
+                        "value": 0.5
+                      }
+                    ]
+                  },
+                  "unit": "percentunit"
+                },
                 "overrides": []
               },
-              "options": {}
+              "options": {
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "auto",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showThresholdLabels": false,
+                "showThresholdMarkers": true,
+                "sizing": "auto"
+              }
             },
             "version": "13.2.7"
           }
@@ -1115,7 +1302,7 @@
           "description": "",
           "id": 8,
           "links": [],
-          "title": "Failure probability",
+          "title": "% predicted failure windows",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",
@@ -1423,6 +1610,15 @@
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-12"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "AutoGridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-14"
                         }
                       }
                     }

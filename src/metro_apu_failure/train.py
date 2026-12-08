@@ -7,7 +7,8 @@ from mlflow.exceptions import MlflowException
 from sklearn.ensemble import RandomForestClassifier
 
 from metro_apu_failure import config
-from metro_apu_failure.mlflow_utils import Model, set_tracking_uri
+from metro_apu_failure.drift import make_reference
+from metro_apu_failure.mlflow_utils import MODEL_NAME, Model, set_tracking_uri
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +26,6 @@ FEATURES = [
     "avg_Motor_current",
     "max_LPS",
 ]
-
-MODEL_NAME = "metro-apu-failure"
 
 
 def evaluate(test: pd.DataFrame, pred) -> dict:
@@ -71,6 +70,7 @@ def run_train(training_set_path=config.PATHS.training_set) -> None:
 
     with mlflow.start_run():
         mlflow.log_metrics(new_model)
+        mlflow.log_dict(make_reference(train), config.DRIFT.reference_file)
         if champion_model is not None:
             mlflow.log_metrics({f"champion_{k}": v for k, v in champion_model.items()})
         mlflow.log_param("threshold", threshold)
