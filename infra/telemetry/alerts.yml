@@ -18,7 +18,6 @@ groups:
           summary: "{{ $labels.quality_issue }}: {{ $value | printf \"%.2f\" }} requests/s for 5 minutes"
 
       - alert: HighPSI
-        # thresholds: 95th percentile of daily PSI on the training days themselves, not 0.25
         expr: >
           metro_drift_psi{feature="avg_loading"} > 6.5
           or metro_drift_psi{feature="avg_Oil_temperature"} > 6.9
