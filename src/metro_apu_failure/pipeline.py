@@ -3,6 +3,7 @@ import logging
 from datetime import date, timedelta
 
 from metro_apu_failure.bronze import run_bronze
+from metro_apu_failure.drift import get_drift
 from metro_apu_failure.gold import run_gold
 from metro_apu_failure.score import score_day
 from metro_apu_failure.silver import run_silver
@@ -18,8 +19,9 @@ STEPS = {  # For a modular approach (to show of airflow DAGs)
     "training_set": run_training_set,
     "train": run_train,
     "score": score_day,
+    "drift": get_drift,
 }
-DAILY_STEPS = {"bronze", "silver", "gold", "score"}
+DAILY_STEPS = {"bronze", "silver", "gold", "score", "drift"}
 
 
 def main() -> None:
