@@ -122,8 +122,19 @@ class SplitConfig:
     episode_merge: str = "1h"  # candidate windows that are < 1 h apart are one episode
 
 
+@dataclass(frozen=True)
+class DriftConfig:
+    """Drift parameters"""
+
+    features: tuple[str, ...] = ("avg_loading", "avg_Oil_temperature")
+    drift_bins: int = 10
+    min_windows: int = 100
+    drift_epsilon: float = 1e-4
+
+
 PATHS = PathConfig()
 DATA = DataConfig()
 QUALITY = QualityConfig()
 WINDOW = WindowConfig()
 SPLIT = SplitConfig()
+DRIFT = DriftConfig()
