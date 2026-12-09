@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from metro_apu_failure.config import DriftConfig
 from metro_apu_failure.drift import bin_share, get_drift, get_psi, make_reference
 
 GOLD_SCHEMA = "window_end timestamp, is_usable boolean, avg_loading double, avg_Oil_temperature double, date date"
@@ -78,7 +79,7 @@ def test_get_drift_pushes_psi(spark, tmp_path):
         mock.patch("metro_apu_failure.drift.set_tracking_uri"),
         mock.patch("metro_apu_failure.drift.push_to_gateway") as push,
     ):
-        get_drift(tmp_path / "gold", start="2020-07-15", end="2020-07-16")
+        get_drift(tmp_path / "gold", start="2020-07-15", end="2020-07-16", drift=DriftConfig(min_windows=100))
 
     push.assert_called_once()
     assert push.call_args.kwargs["job"] == "drift"
@@ -100,3 +101,16 @@ def test_get_drift_little_windows(spark, tmp_path):
 
     get_reference.assert_not_called()
     push.assert_not_called()
+
+
+def test_get_drift_looks_at_week(spark, tmp_path):
+    write_gold(spark, tmp_path / "gold", loading=[0.1] * 150, oil=[60.0] * 150)
+
+    with (
+        mock.patch("metro_apu_failure.drift.get_reference", return_value=make_test_reference()),
+        mock.patch("metro_apu_failure.drift.set_tracking_uri"),
+        mock.patch("metro_apu_failure.drift.push_to_gateway") as push,
+    ):
+        get_drift(tmp_path / "gold", start="2020-07-20", end="2020-07-21", drift=DriftConfig(min_windows=100))
+
+    push.assert_called_once()
