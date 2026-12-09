@@ -4,6 +4,7 @@ services:
       context: ..
       dockerfile: infra/build/Dockerfile
     image: metro-apu-failure:latest
+    restart: unless-stopped
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
     ports:
