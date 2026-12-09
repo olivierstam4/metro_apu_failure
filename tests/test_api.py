@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from metro_apu_failure import api
-from metro_apu_failure.train import FEATURES
+from metro_apu_failure.config import FEATURES
 
 client = TestClient(api.app)
 

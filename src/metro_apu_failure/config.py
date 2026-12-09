@@ -134,6 +134,20 @@ class DriftConfig:
     reference_file: str = "drift_reference.json"
 
 
+FEATURES = [
+    "avg_loading",
+    "n_load_starts",
+    "avg_TP2",
+    "max_TP2",
+    "avg_Reservoirs",
+    "min_Reservoirs",
+    "std_Reservoirs",
+    "avg_DV_pressure",
+    "avg_Oil_temperature",
+    "max_Oil_temperature",
+    "avg_Motor_current",
+    "max_LPS",
+]
 PATHS = PathConfig()
 DATA = DataConfig()
 QUALITY = QualityConfig()
