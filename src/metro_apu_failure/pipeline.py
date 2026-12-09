@@ -28,11 +28,11 @@ DAG_ONLY = {"score", "drift"}  # needs a day, so only daily dag runs them
 def main() -> None:
     """Run the parts of pipeline with --step argument"""
     parser = argparse.ArgumentParser(description="Run the pipeline till train, or one step of it.")
-    parser.add_argument("--step", choices=STEPS, help="run only this step (default will run all steps)")
+    parser.add_argument("--step", choices=STEPS, help="run only this step (default will run everything up till score)")
     parser.add_argument(
         "--date",
         type=date.fromisoformat,
-        help="process only this day for bronze, silver, gold(format YYYY-MM-DD)",
+        help="process only this day for bronze, silver, gold, score, drift(format YYYY-MM-DD)",
     )
     args = parser.parse_args()
     logging.getLogger("mlflow").setLevel(logging.ERROR)  # Hide INFO logs from MLflow
