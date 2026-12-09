@@ -31,7 +31,7 @@ def score_day(
     # make sure pandas and spark use the same timezone
     windows = gold.select(F.date_format("window_end", TIME_FORMAT).alias("window_end"), *FEATURES).toPandas()
     if windows.empty:
-        logging.info("No windows to score")
+        logger.info("No windows to score")
         return
 
     set_tracking_uri()
