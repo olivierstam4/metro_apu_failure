@@ -128,11 +128,26 @@ class DriftConfig:
 
     features: tuple[str, ...] = ("avg_loading", "avg_Oil_temperature")
     drift_bins: int = 10
-    min_windows: int = 100
+    min_windows: int = 1000  # about 3 day window
+    window_days: int = 7  # compare drift over a week, not a day
     drift_epsilon: float = 1e-4
     reference_file: str = "drift_reference.json"
 
 
+FEATURES = [
+    "avg_loading",
+    "n_load_starts",
+    "avg_TP2",
+    "max_TP2",
+    "avg_Reservoirs",
+    "min_Reservoirs",
+    "std_Reservoirs",
+    "avg_DV_pressure",
+    "avg_Oil_temperature",
+    "max_Oil_temperature",
+    "avg_Motor_current",
+    "max_LPS",
+]
 PATHS = PathConfig()
 DATA = DataConfig()
 QUALITY = QualityConfig()

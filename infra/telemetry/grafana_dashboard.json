@@ -359,7 +359,7 @@
               "transformations": []
             }
           },
-          "description": "PSI of the last drift run against the champion's training windows. Red above the 95th percentile of the training days themselves (6.5 loading, 6.9 oil), not the usual 0.25: one day of overlapping windows always scores high.",
+          "description": "Weekly PSI against training reference. Red above the 95th percentile of the training weeks (2.0 loading, 3.9 oil). Since oil shifts seasonally only the loading has an alert",
           "id": 12,
           "links": [],
           "title": "Drift (PSI) per feature",
@@ -382,7 +382,7 @@
                       },
                       {
                         "color": "red",
-                        "value": 6.5
+                        "value": 2
                       }
                     ]
                   }
@@ -395,7 +395,7 @@
                       "scope": "series"
                     },
                     "properties": [
-                      {
+                      { 
                         "id": "thresholds",
                         "value": {
                           "mode": "absolute",
@@ -406,7 +406,7 @@
                             },
                             {
                               "color": "red",
-                              "value": 6.9
+                              "value": 3.9
                             }
                           ]
                         }

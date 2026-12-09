@@ -14,7 +14,12 @@ def test_main_runs_only_the_chosen_step():
 
 def test_main_runs_all_steps_in_order_without_step():
     calls = []
-    steps = {"bronze": lambda: calls.append("bronze"), "silver": lambda: calls.append("silver")}
+    steps = {
+        "bronze": lambda: calls.append("bronze"),
+        "silver": lambda: calls.append("silver"),
+        "score": lambda: calls.append("score"),
+        "drift": lambda: calls.append("drift"),
+    }
     with mock.patch.dict(pipeline.STEPS, steps, clear=True), mock.patch("sys.argv", ["pipeline"]):
         pipeline.main()
 

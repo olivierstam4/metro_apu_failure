@@ -7,25 +7,11 @@ from mlflow.exceptions import MlflowException
 from sklearn.ensemble import RandomForestClassifier
 
 from metro_apu_failure import config
+from metro_apu_failure.config import FEATURES
 from metro_apu_failure.drift import make_reference
 from metro_apu_failure.mlflow_utils import MODEL_NAME, Model, set_tracking_uri
 
 logger = logging.getLogger(__name__)
-
-FEATURES = [
-    "avg_loading",
-    "n_load_starts",
-    "avg_TP2",
-    "max_TP2",
-    "avg_Reservoirs",
-    "min_Reservoirs",
-    "std_Reservoirs",
-    "avg_DV_pressure",
-    "avg_Oil_temperature",
-    "max_Oil_temperature",
-    "avg_Motor_current",
-    "max_LPS",
-]
 
 
 def evaluate(test: pd.DataFrame, pred) -> dict:

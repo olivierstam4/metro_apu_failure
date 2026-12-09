@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from metro_apu_failure import api
-from metro_apu_failure.train import FEATURES
+from metro_apu_failure.config import FEATURES
 
 client = TestClient(api.app)
 
@@ -49,7 +49,6 @@ def test_predict_reject_empty():
 
 @pytest.mark.usefixtures("spark")  # reuse the test Spark session from conftest.py
 def test_predict_60_minutes_too_little():
-    """We need to see atleast 90 min of data to make sure the warm up phase is not there."""
     with patch("metro_apu_failure.api.get_model") as get_model:
         response = client.post("/predict", json={"readings": make_readings(60)})
 
@@ -74,6 +73,40 @@ def test_predict_90_minutes_scores_the_last_window():
     features = get_model.return_value.predict.call_args.args[0]
     assert list(features.columns) == FEATURES
     assert len(features) == 1
+
+
+@pytest.mark.usefixtures("spark")
+def test_predict_scores_the_last_complete_window():
+    with patch("metro_apu_failure.api.get_model") as get_model:
+        get_model.return_value.predict.return_value = (0.1, False)
+        get_model.return_value.version = "7"
+        response = client.post("/predict", json={"readings": make_readings(87)})
+
+    assert response.json()["window_end"] == "2020-07-15T13:25:00"
+
+
+@pytest.mark.usefixtures("spark")
+def test_predict_without_model_gives_503():
+    with patch("metro_apu_failure.api.get_model", side_effect=RuntimeError("mlflow down")):
+        response = client.post("/predict", json={"readings": make_readings(90)})
+
+    assert response.status_code == 503
+    assert "no model available" in response.json()["detail"]
+
+
+def test_ready_with_model():
+    with patch("metro_apu_failure.api.get_model", return_value=Mock(version="7")):
+        response = client.get("/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "model_version": "7"}
+
+
+def test_not_ready_without_model():
+    with patch("metro_apu_failure.api.get_model", side_effect=RuntimeError("mlflow down")):
+        response = client.get("/ready")
+
+    assert response.status_code == 503
 
 
 def test_reload_with_new_model():

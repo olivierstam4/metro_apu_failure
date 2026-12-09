@@ -4,9 +4,9 @@ from pathlib import Path
 import pyspark.sql.functions as F
 
 from metro_apu_failure import config
-from metro_apu_failure.mlflow_utils import Model, set_tracking_uri
+from metro_apu_failure.config import FEATURES
+from metro_apu_failure.mlflow_utils import MODEL_NAME, Model, set_tracking_uri
 from metro_apu_failure.spark import get_spark
-from metro_apu_failure.train import FEATURES, MODEL_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ def score_day(
     # make sure pandas and spark use the same timezone
     windows = gold.select(F.date_format("window_end", TIME_FORMAT).alias("window_end"), *FEATURES).toPandas()
     if windows.empty:
-        logging.info("No windows to score")
+        logger.info("No windows to score")
         return
 
     set_tracking_uri()

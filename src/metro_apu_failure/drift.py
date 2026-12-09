@@ -51,18 +51,25 @@ def get_drift(
     end: str | None = None,
     drift: config.DriftConfig = config.DRIFT,
 ) -> None:
-    """PSI of the usable gold windows in [start, end), pushed to the Pushgateway."""
+    """PSI of the usable gold windows in window_days, pushed to the Pushgateway."""
+    first_day = start
+    if end is not None:
+        first_day = str((pd.Timestamp(end) - pd.Timedelta(days=drift.window_days)).date())
 
     gold = get_spark().read.parquet(str(gold_path)).filter(F.col("is_usable"))
 
-    if start is not None:
-        gold = gold.filter(F.col("date") >= F.lit(start).cast("date"))
+    if first_day is not None:
+        gold = gold.filter(F.col("date") >= F.lit(first_day).cast("date"))
+
     if end is not None:
         gold = gold.filter(F.col("date") < F.lit(end).cast("date"))
+
     windows = gold.select(*drift.features).toPandas()
 
     if len(windows) < drift.min_windows:
-        logger.warning("%d usable windows in [%s, %s), need %d: skipping", len(windows), start, end, drift.min_windows)
+        logger.warning(
+            "%d usable windows in [%s, %s), need %d: skipping", len(windows), first_day, end, drift.min_windows
+        )
         return
 
     set_tracking_uri()
@@ -74,6 +81,6 @@ def get_drift(
         gauge.labels(feature=feature).set(value)
         logger.info(f"PSI {feature} = {value:.3f}")
     if start is not None:
-        data_day = Gauge("metro_drift_data_day_timestamp_seconds", "Day the PSI describes", registry=registry)
+        data_day = Gauge("metro_drift_data_day_timestamp_seconds", "Last day of the PSI window", registry=registry)
         data_day.set(pd.Timestamp(start, tz="UTC").timestamp())
     push_to_gateway(os.environ.get("PUSHGATEWAY_URL", "localhost:9091"), job="drift", registry=registry)

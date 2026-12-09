@@ -4,8 +4,8 @@ from unittest import mock
 import numpy as np
 import pyspark.sql.functions as F
 
+from metro_apu_failure.config import FEATURES
 from metro_apu_failure.score import score_day
-from metro_apu_failure.train import FEATURES
 
 GOLD_SCHEMA = (
     "window_end timestamp, is_usable boolean, " + ", ".join(f"{name} double" for name in FEATURES) + ", date date"

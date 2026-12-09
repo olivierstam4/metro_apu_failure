@@ -18,9 +18,7 @@ groups:
           summary: "{{ $labels.quality_issue }}: {{ $value | printf \"%.2f\" }} requests/s for 5 minutes"
 
       - alert: HighPSI
-        expr: >
-          metro_drift_psi{feature="avg_loading"} > 6.5
-          or metro_drift_psi{feature="avg_Oil_temperature"} > 6.9
+        expr: metro_drift_psi{feature="avg_loading"} > 2
         labels:
           severity: warning
         annotations:
