@@ -10,11 +10,11 @@ from prometheus_client import Counter, Gauge, Histogram, Info
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
+from metro_apu_failure.config import FEATURES
 from metro_apu_failure.gold import add_load_starts, make_windows
-from metro_apu_failure.mlflow_utils import Model, check_model_version, set_tracking_uri
+from metro_apu_failure.mlflow_utils import MODEL_NAME, Model, check_model_version, set_tracking_uri
 from metro_apu_failure.silver import add_quality_flags
 from metro_apu_failure.spark import get_spark
-from metro_apu_failure.train import FEATURES, MODEL_NAME
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -61,7 +61,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Metro APU failure detection", lifespan=lifespan)
 
-Instrumentator(excluded_handlers=["/health", "/metrics"]).instrument(app, metric_namespace=APP_NAME).expose(app)
+Instrumentator(excluded_handlers=["/health", "/metrics", "/ready"]).instrument(app, metric_namespace=APP_NAME).expose(
+    app
+)
 
 model_info = Info(f"{APP_NAME}_model", "Model version info")
 
@@ -99,6 +101,12 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/ready")
+def ready():
+    """check if the model is actually ready!"""
+    return {"status": "ready", "model_version": get_model_or_503().version}
+
+
 def load_champion() -> Model:
     """Load the champion model from MLflow and return it."""
     set_tracking_uri()
@@ -114,6 +122,14 @@ def get_model() -> Model:
         _model = load_champion()
     model_info.info({"version": str(_model.version), "model_name": MODEL_NAME})
     return _model
+
+
+def get_model_or_503() -> Model:
+    """return the model or a 503 error if no model is available."""
+    try:
+        return get_model()
+    except Exception as error:
+        raise HTTPException(status_code=503, detail=f"no model available: {error}") from error
 
 
 def reload_champion() -> dict:
@@ -168,9 +184,10 @@ def predict(request: PredictRequest) -> dict:
         data_quality_counter.labels(quality_issue="insufficient_data").inc()
         return {"window_end": window_end.isoformat(), "status": "insufficient_data"}
 
+    model = get_model_or_503()
     average_loading_histogram.observe(current["avg_loading"].iloc[0])
     oil_temperature_gauge.set(float(current["avg_Oil_temperature"].iloc[0]))
-    probability, failure = get_model().predict(current[FEATURES])
+    probability, failure = model.predict(current[FEATURES])
     probability_gauge.set(float(probability))
     prediction_counter.labels(pred="failure" if failure else "no_failure").inc()
     return {
