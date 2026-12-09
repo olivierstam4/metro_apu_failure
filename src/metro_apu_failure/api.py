@@ -40,7 +40,9 @@ class PredictRequest(BaseModel):
 _model: Model | None = None  # cached model, loaded when succesful reload
 RELOAD_INTERVAL_SECS = int(os.environ.get("RELOAD_INTERVAL_SECS", "60"))
 APP_NAME = "metro"
-MAX_MISSING = pd.Timedelta(seconds=30)
+MAX_MISSING = pd.Timedelta(
+    seconds=30
+)  # window is still complete if the last reading is at most 30 seconds before the window end
 
 
 def poll_for_new_champion(stop: threading.Event) -> None:
@@ -174,7 +176,7 @@ def predict(request: PredictRequest) -> dict:
     readings = get_spark().createDataFrame(pd.DataFrame(rows))
     windows = make_windows(add_load_starts(add_quality_flags(readings))).toPandas()
 
-    # the window that ends at the first 5-minute mark after the last reading
+    # the last completed window that ends at the first 5-minute mark after the last reading
     last = max(reading.timestamp for reading in request.readings)  # last reading
     window_end = (pd.Timestamp(last) + MAX_MISSING).floor("5min")
     window_end_gauge.set(window_end.timestamp())
