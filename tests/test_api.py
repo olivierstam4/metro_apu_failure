@@ -76,6 +76,30 @@ def test_predict_90_minutes_scores_the_last_window():
     assert len(features) == 1
 
 
+@pytest.mark.usefixtures("spark")
+def test_predict_without_model_gives_503():
+    with patch("metro_apu_failure.api.get_model", side_effect=RuntimeError("mlflow down")):
+        response = client.post("/predict", json={"readings": make_readings(90)})
+
+    assert response.status_code == 503
+    assert "no model available" in response.json()["detail"]
+
+
+def test_ready_with_model():
+    with patch("metro_apu_failure.api.get_model", return_value=Mock(version="7")):
+        response = client.get("/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "model_version": "7"}
+
+
+def test_not_ready_without_model():
+    with patch("metro_apu_failure.api.get_model", side_effect=RuntimeError("mlflow down")):
+        response = client.get("/ready")
+
+    assert response.status_code == 503
+
+
 def test_reload_with_new_model():
     old = Mock(version="1")
     new = Mock(version="2")
