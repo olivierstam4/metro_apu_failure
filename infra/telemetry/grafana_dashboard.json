@@ -395,7 +395,7 @@
                       "scope": "series"
                     },
                     "properties": [
-                      {
+                      { 
                         "id": "thresholds",
                         "value": {
                           "mode": "absolute",
