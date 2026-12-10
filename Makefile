@@ -36,7 +36,7 @@ train:
 logs:
 	docker compose -f infra/docker-compose.yaml logs -f app
 
-cluster-up:
+cluster-up: docker-build
 	kind create cluster --name metro --config infra/k8s/kind-config.yaml
 	kind load docker-image metro-apu-failure:latest --name metro
 	kubectl apply -f infra/k8s/configmap.yaml -f infra/k8s/deployment.yaml -f infra/k8s/service.yaml
