@@ -1,4 +1,6 @@
+import json
 import time
+from pathlib import Path
 
 import httpx
 import mlflow
@@ -57,3 +59,14 @@ def model_version():
     assert response.status_code == 200, response.text
     get_health("http://localhost:8000/ready")  # Ensure the model is loaded after seeding
     return version
+
+
+@pytest.fixture(scope="session")
+def predict_payload():
+    file = Path(__file__).parent.parent / "fixtures" / "predict_2020-07-15T13-30.json"
+    return json.loads(file.read_text())
+
+
+@pytest.fixture(scope="session")
+def pushgateway_url():
+    return "http://localhost:9091"
