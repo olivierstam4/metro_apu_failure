@@ -1,5 +1,4 @@
 import logging
-import os
 import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -10,13 +9,13 @@ from prometheus_client import Counter, Gauge, Histogram, Info
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
-from metro_apu_failure.config import FEATURES
+from metro_apu_failure import config
 from metro_apu_failure.gold import add_load_starts, make_windows
 from metro_apu_failure.mlflow_utils import MODEL_NAME, Model, check_model_version, set_tracking_uri
 from metro_apu_failure.silver import add_quality_flags
 from metro_apu_failure.spark import get_spark
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+logging.basicConfig(level=config.SETTINGS.log_level, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -38,7 +37,7 @@ class PredictRequest(BaseModel):
 
 
 _model: Model | None = None  # cached model, loaded when succesful reload
-RELOAD_INTERVAL_SECS = int(os.environ.get("RELOAD_INTERVAL_SECS", "60"))
+RELOAD_INTERVAL_SECS = int(config.SETTINGS.reload_interval_secs)
 APP_NAME = "metro"
 MAX_MISSING = pd.Timedelta(
     seconds=30
@@ -56,6 +55,7 @@ def poll_for_new_champion(stop: threading.Event) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logger.info(f"starting metro API in {config.SETTINGS.app_env} environment")
     stop = threading.Event()
     threading.Thread(target=poll_for_new_champion, args=(stop,), daemon=True).start()
     yield  # the app runs here
@@ -190,7 +190,7 @@ def predict(request: PredictRequest) -> dict:
     model = get_model_or_503()
     average_loading_histogram.observe(current["avg_loading"].iloc[0])
     oil_temperature_gauge.set(float(current["avg_Oil_temperature"].iloc[0]))
-    probability, failure = model.predict(current[FEATURES])
+    probability, failure = model.predict(current[config.FEATURES])
     probability_gauge.set(float(probability))
     prediction_counter.labels(pred="failure" if failure else "no_failure").inc()
     return {

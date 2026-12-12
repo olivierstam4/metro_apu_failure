@@ -1,5 +1,4 @@
 import logging
-import os
 from pathlib import Path
 
 import mlflow
@@ -83,4 +82,4 @@ def get_drift(
     if start is not None:
         data_day = Gauge("metro_drift_data_day_timestamp_seconds", "Last day of the PSI window", registry=registry)
         data_day.set(pd.Timestamp(start, tz="UTC").timestamp())
-    push_to_gateway(os.environ.get("PUSHGATEWAY_URL", "localhost:9091"), job="drift", registry=registry)
+    push_to_gateway(config.SETTINGS.pushgateway_url, job="drift", registry=registry)

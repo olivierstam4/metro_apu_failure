@@ -2,6 +2,7 @@ import argparse
 import logging
 from datetime import date, timedelta
 
+from metro_apu_failure import config
 from metro_apu_failure.bronze import run_bronze
 from metro_apu_failure.drift import get_drift
 from metro_apu_failure.gold import run_gold
@@ -10,8 +11,7 @@ from metro_apu_failure.silver import run_silver
 from metro_apu_failure.train import run_train
 from metro_apu_failure.training_set import run_training_set
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
-
+logging.basicConfig(level=config.SETTINGS.log_level, format="%(asctime)s - %(levelname)s - %(message)s")
 STEPS = {  # For a modular approach (to show of airflow DAGs)
     "bronze": run_bronze,
     "silver": run_silver,

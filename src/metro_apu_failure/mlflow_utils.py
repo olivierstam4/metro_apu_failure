@@ -1,17 +1,17 @@
 """Small helpers around MLflow: where to find it, and how to load the champion model."""
 
-import os
-
 import mlflow
 import mlflow.sklearn
 import pandas as pd
+
+from metro_apu_failure.config import config
 
 MODEL_NAME = "metro-apu-failure"
 
 
 def set_tracking_uri() -> None:
     """Use the MLflow server in MLFLOW_TRACKING_URI, or the local mlflow.db file."""
-    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
+    mlflow.set_tracking_uri(config.SETTINGS.mlflow_tracking_uri)
 
 
 class Model:
