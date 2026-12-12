@@ -1,5 +1,8 @@
 import httpx
+import pytest
 from prometheus_client import CollectorRegistry, Gauge, push_to_gateway
+
+pytestmark = pytest.mark.integration
 
 
 def test_ready_and_seeded(model_version):
