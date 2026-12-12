@@ -4,7 +4,7 @@ import mlflow
 import mlflow.sklearn
 import pandas as pd
 
-from metro_apu_failure.config import config
+from metro_apu_failure import config
 
 MODEL_NAME = "metro-apu-failure"
 
