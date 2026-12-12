@@ -61,10 +61,13 @@ jobs:
         uses: astral-sh/setup-uv@v6
         with: 
           enable-cache: true
+
       - name: install dependencies
         run: uv sync --locked
+
       - name: run integration test
         run: make integration
+        
       - name: failure logs
         if: failure()
         run: docker compose -p metro-test -f infra/docker-compose.yaml --env-file config/env/test.env logs app mlflow
