@@ -148,6 +148,19 @@ FEATURES = [
     "avg_Motor_current",
     "max_LPS",
 ]
+
+
+@dataclass(frozen=True)
+class Settings:
+    app_env: str = field(default_factory=lambda: os.environ.get("APP_ENV", "dev"))
+    mlflow_tracking_uri: str = field(
+        default_factory=lambda: os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+    )
+    pushgateway_url: str = field(default_factory=lambda: os.environ.get("PUSHGATEWAY_URL", "localhost:9091"))
+    reload_interval_secs: int = field(default_factory=lambda: int(os.environ.get("RELOAD_INTERVAL_SECS", "60")))
+    log_level: str = field(default_factory=lambda: os.environ.get("LOG_LEVEL", "INFO"))
+
+
 PATHS = PathConfig()
 DATA = DataConfig()
 QUALITY = QualityConfig()
