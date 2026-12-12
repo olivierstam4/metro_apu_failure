@@ -4,3 +4,6 @@ metadata:
   name: metro-app-config
 data: 
   MLFLOW_TRACKING_URI: "http://host.docker.internal:5001"
+  APP_ENV: "acceptance"
+  LOG_LEVEL: "INFO"
+  RELOAD_INTERVAL_SECS: "60"
