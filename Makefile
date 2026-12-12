@@ -45,10 +45,10 @@ cluster-down:
 	kind delete cluster --name metro
 
 integration-up:
-	$ docker compose -p metro-test -f infra/docker-compose.yaml --env-file config/env/test.env up -d --build --wait $ postgres mlflow app prometheus_push_gateway
+	docker compose -p metro-test -f infra/docker-compose.yaml --env-file config/env/test.env up -d --build --wait postgres mlflow app prometheus_push_gateway
 
 integration-down:
-	$ docker compose -p metro-test -f infra/docker-compose.yaml --env-file config/env/test.env down -v
+	docker compose -p metro-test -f infra/docker-compose.yaml --env-file config/env/test.env down -v
 
 integration: integration-up
 	uv run pytest tests/integration -m integration
