@@ -33,7 +33,8 @@ Bronze, silver and gold use PySpark. The training set and the model use pandas a
  
 ```text
 src/metro_apu_failure/   the pipeline code, one file per step
-tests/                   tests for every step
+tests/unit/              unit tests for every step
+tests/integration/       integration tests (shared fixtures in tests/conftest.py)
 scripts/                 dataset download
 config/                  failure reports (labels) and unclear episodes, curated by hand
 docs/dataset_info.md     what I found in the data and why I made each decision

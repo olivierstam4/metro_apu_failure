@@ -1,4 +1,4 @@
-.PHONY: setup lint format test data pipeline docker-build docker-up docker-down train logs cluster-up cluster-down
+.PHONY: setup lint format test data pipeline docker-build docker-up docker-down train logs cluster-up cluster-down integration-up integration-down integration
 
 setup:
 	uv sync
@@ -13,7 +13,7 @@ format:
 	uv run ruff format .
 
 test:
-	uv run pytest --cov
+	uv run pytest --cov -m "not integration"
 
 data:
 	uv run python scripts/download_data.py
@@ -43,3 +43,13 @@ cluster-up: docker-build
 
 cluster-down:
 	kind delete cluster --name metro
+
+integration-up:
+	$ docker compose -p metro-test -f infra/docker-compose.yaml --env-file config/env/test.env up -d --build --wait $ postgres mlflow app prometheus_push_gateway
+
+integration-down:
+	$ docker compose -p metro-test -f infra/docker-compose.yaml --env-file config/env/test.env down -v
+
+integration: integration-up
+	uv run pytest tests/integration -m integration
+	$(MAKE) integration-down
