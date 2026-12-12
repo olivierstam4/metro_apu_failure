@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: metro-app-container
-          image: metro-apu-failure:latest
+          image: metro-apu-failure:latest # make cluster up gives this a sha
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000

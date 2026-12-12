@@ -1,3 +1,4 @@
+TAG = $(shell git rev-parse --short HEAD)
 .PHONY: setup lint format test data pipeline docker-build docker-up docker-down train logs cluster-up cluster-down integration-up integration-down integration
 
 setup:
@@ -22,7 +23,7 @@ pipeline:
 	uv run python -m metro_apu_failure.pipeline
 
 docker-build:
-	docker build -f infra/build/Dockerfile -t metro-apu-failure .
+	docker build -f infra/build/Dockerfile -t metro-apu-failure:$(TAG) -t metro-apu-failure:latest .
 
 docker-up:
 	docker compose -f infra/docker-compose.yaml up -d --build
@@ -38,8 +39,10 @@ logs:
 
 cluster-up: docker-build
 	kind create cluster --name metro --config infra/k8s/kind-config.yaml
-	kind load docker-image metro-apu-failure:latest --name metro
+	kind load docker-image metro-apu-failure:$(TAG) --name metro
 	kubectl apply -f infra/k8s/configmap.yaml -f infra/k8s/deployment.yaml -f infra/k8s/service.yaml
+	kubectl set image deployment/metro-app-deployment metro-app-container=metro-apu-failure:$(TAG)
+
 
 cluster-down:
 	kind delete cluster --name metro
