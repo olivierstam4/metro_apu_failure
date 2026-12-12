@@ -59,6 +59,7 @@ quote-style = "double"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v"
+markers = ["integration: This test needs the compose stack, run with make integration"]
 
 [tool.coverage.run]
 source = ["metro_apu_failure"]
