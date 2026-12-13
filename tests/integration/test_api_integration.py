@@ -32,13 +32,6 @@ def test_predict_on_window(api_url, model_version, predict_payload):
     assert f'metro_model_info{{model_name="metro-apu-failure",version="{model_version}"}} 1.0' in metrics_after
 
 
-def test_prediction_metrics(api_url, model_version, predict_payload):
-    httpx.post(f"{api_url}/predict", json=predict_payload, timeout=60).raise_for_status()
-    metrics = httpx.get(f"{api_url}/metrics").text
-    assert "metro_predictions_total{" in metrics
-    assert f'metro_model_info{{model_name="metro-apu-failure",version="{model_version}"}} 1.0' in metrics
-
-
 def test_pushgateway(pushgateway_url):
     registry = CollectorRegistry()
     gauge = Gauge("metro_drift_psi", "PSI against training windows", ["feature"], registry=registry)
