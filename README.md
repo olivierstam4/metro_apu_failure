@@ -16,7 +16,7 @@ The demo: [docs/demo_commands.md](docs/demo_commands.md).
 make setup      # install all dependencies 
 make data       # download the dataset and check it isn't corrupted
 ``` 
-Fill in [.env.example](../infra/.env.example) and rename it to `.env`.
+Fill in [.env.example](/infra/.env.example) and rename it to `.env`.
 
 ```bash
 make docker-up                           # MLflow, API, Airflow and monitoring
