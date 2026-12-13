@@ -37,7 +37,7 @@ class PredictRequest(BaseModel):
 
 
 _model: Model | None = None  # cached model, loaded when succesful reload
-RELOAD_INTERVAL_SECS = int(config.SETTINGS.reload_interval_secs)
+RELOAD_INTERVAL_SECS = config.SETTINGS.reload_interval_secs
 APP_NAME = "metro"
 MAX_MISSING = pd.Timedelta(
     seconds=30

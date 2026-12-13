@@ -2,23 +2,31 @@
 
 This project detects air leaks in the air compressor (APU) of a Porto metro train, using its sensor data (MetroPT-3).
  
-The idea: every 5 minutes, look at the last hour of sensor readings and decide whether the compressor is in a failure state right now. When a leak starts, the compressor keeps loading non-stop, gets hot and can't build pressure anymore, and that shows up clearly in the data.
+Every 5 minutes the system looks at the last hour of sensor readings and decides whether the compressor is failing. When a leak starts, the compressor keeps loading non-stop, gets hot and can't build pressure anymore, and that shows up clearly in the data.
 
 This project is for the course Engineering Production Ready ML/AI Systems, with the focus on the pipeline. The model is a simple solution.
 
 ## Quickstart
 
-Requirements: [uv](https://docs.astral.sh/uv/), `make` and Java >= 17.
+This project needs Docker Desktop (give it about 12 GB of memory), uv, make, Java 17+, kind and kubectl.
+Full instructions are in: [docs/setup.md](docs/setup.md). 
+The demo: [docs/demo_commands.md](docs/demo_commands.md).
 
 ```bash
 make setup      # install all dependencies 
 make data       # download the dataset and check it isn't corrupted
-make pipeline   # run the whole pipeline: raw data -> features -> trained model
-make test       # (optional) run the tests 
+``` 
+Fill in [.env.example](/infra/.env.example) and rename it to `.env`.
+
+```bash
+make docker-up                           # MLflow, API, Airflow and monitoring
+make train                               # train and register the first champion
+uv run python scripts/send_request.py    # one prediction on real data
+make cluster-up                          # the API on a kind cluster (port 8001)
 ```
 
 ## Pipeline 
-`make pipeline` runs these steps in order:
+`make pipeline` runs these steps locally, `make train` in docker in order:
  
 1. **Bronze:** reads the raw CSV, fixes the types, and saves it as Parquet (one folder per day).
 2. **Silver:** adds quality flags for gaps, warm-up after the train was off, and frozen sensors. Nothing gets deleted, bad rows are only marked.
@@ -26,27 +34,93 @@ make test       # (optional) run the tests
 4. **Training set:** adds the labels from the failure reports, drops what the model shouldn't learn from (February, recovery periods, unclear episodes), and splits by time: train Mar–May, validation June, test Jul–Aug.
 5. **Train:** trains a RandomForest, compares it with a simple rule (loading more than 90% of the hour, purely to see if ML adds anything), and saves it in MLflow as the `champion` model.
 Bronze, silver and gold use PySpark. The training set and the model use pandas and scikit-learn.
- 
+6. **Score (daily):** writes the champion's predictions for one day to `data/predictions/`.
+7. **Drift (daily):** compares the last 7 days of windows with the champion's training data and pushes the PSI to Prometheus.
+
+Bronze, silver and gold use PySpark. The training set and the model use pandas and scikit-learn.
+
+## API
+
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | check if process is running |
+| `GET /ready` | is the model loaded? |
+| `POST /predict` | score the last hour (send at least 90 minutes) |
+| `POST /reload_model` | load the latest champion model |
+| `GET /metrics` | Prometheus metrics |
+
+The API also checks for a new champion by itself every `RELOAD_INTERVAL_SECS` seconds.
+
+## Monitoring and alerts
+
+The Grafana dashboard shows the model version, whether the APIs are up, the failure probability, predictions, data quality, the input data (loading, oil temperature, gaps between readings), drift and the firing alerts.
+
+| Alert | Fires when |
+|---|---|
+| `ApiDown` | the Compose API can't be scraped for 1 minute |
+| `DataQualityIssues` | more than 0.05 rejected requests per second over 5 minutes |
+| `HighPSI` | the weekly PSI of `avg_loading` is above 2.0 (for temperature drifts throughout the year) |
+| `DriftJobStale` | the drift job hasn't been completed for 25h |
+
+## DTAP
+
+To follow the DTAP rules, the same code can be ran through different configurations. All settings are read from: `Settings` in [`src/metro_apu_failure/config.py`](src/metro_apu_failure/config.py).
+
+| Environment | Where | Start | Config | Image |
+|---|---|---|---|---|
+| Development | Docker Compose locally | `make docker-up` | `infra/.env` | `metro-apu-failure:latest` |
+| Test | Compose project `metro-test`, and in GitHub Actions | `make integration` | `config/env/test.env` | built from the current commit |
+| Acceptance | kind cluster `metro` | `make cluster-up` | `infra/k8s/configmap.yaml` | `metro-apu-failure:<git sha>` |
+| Production | change acceptance | - | use same as Accaptance with correct routing | Same as acceptance|
+
+
+## Tests
+
+```bash
+make test
+make integration
+```
+
+- **Unit tests** (`tests/unit/`) cover every pipeline step, the API with a fake model, drift and the config.
+- **Integration tests** (`tests/integration/`) run against real MLflow, API and Pushgateway containers.
+- **CI** runs lint and unit tests, builds the image with a smoke test, and runs the integration tests on every PR.
+
+## Design decisions
+
+- **Score windows, not single readings.** Data tends to 'flicker' slightly, score a solid amount of data to be sure.
+- **Evaluate per failure event, not per window.** We care that a failure is caught, not really what the accuracy for a window is (since some leaks are longer).
+- **When to use a new model?** A new model only becomes champion if it detects more test events than the current one, or the same number with no more false alarms per week. Both are evaluated on the same test set.
+- **Liveness vs readiness** `/health` says the process is alive, `/ready` says it can serve. Kubernetes restarts a dead pod but only sends traffic to a ready one.
+- **Weekly drift, calibrated on training data.** Daily PSI was too noisy (overlapping windows, daily operating patterns), so drift compares a 7-day window with the champion's training data. The threshold is the 95th percentile of PSI over training weeks (2.0). Oil temperature is shown but not alerted on, because it changes with the season.
+
+Data decisions can be found in: [docs/dataset_info.md](docs/dataset_info.md).
+
+## Known limitations
+
+- Prometheus scrapes kind through the NodePort, so the deployment runs 1 replica. In production with more replicas it would scrape between pods, so for thatit would have to run inside the cluster and discover each pod.
+- The pods reach MLflow through `host.docker.internal`, in production MLflow would be a service inside the cluster.
+- There are quite few failure events in the test period, so the evaluation numbers have some uncertainty
+- The data is from 2020 data while Grafana shows current real time, making `DriftJobStale` fire in real time because today's daily runs have no data.
+- Airflow runs without authentication in development, definitely change this for production.
+
 ## Repository layout
 
-## Where things are
- 
 ```text
-src/metro_apu_failure/   the pipeline code, one file per step
-tests/unit/              unit tests for every step
-tests/integration/       integration tests (shared fixtures in tests/conftest.py)
-scripts/                 dataset download
-config/                  failure reports (labels) and unclear episodes, curated by hand
-docs/dataset_info.md     what I found in the data and why I made each decision
-data/                    downloaded data and pipeline output (not in git)
+src/metro_apu_failure/     pipeline steps, API, drift and config, one file per step
+tests/unit/                unit tests (make test, coverage at least 80%)
+tests/integration/         integration tests against the Compose stack (make integration)
+tests/fixtures/            90 minutes of real readings from 15 July 2020
+infra/build/               Dockerfile
+infra/docker-compose.yaml  development and test stack
+infra/airflow/dags/        daily and weekly DAGs
+infra/k8s/                 kind cluster: ConfigMap, Deployment, Service
+infra/telemetry/           Prometheus, alerts, Alertmanager, Grafana dashboard
+config/                    failure reports, unclear episodes, env files per environment
+scripts/                   dataset download, replay, single request
+docs/                      setup, demo commands, dataset findings and decisions
+data/                      dataset and pipeline output (download it!)
 ```
- 
-Create a local .env file in the infra/ folder with the following information
-```text
-POSTGRES_USER=<<User>>
-POSTGRES_PASSWORD=<<Password>>
-POSTGRES_DB=<<database>>
-```
+
 ## Data
 
 **MetroPT-3**: 1,5M+ rows of data consisting of 15 attributes for every 10 s from one train's compressor, ranging from February to August 2020.
@@ -57,7 +131,6 @@ POSTGRES_DB=<<database>>
   - `config/failures_expert.csv`: the 21 expert reports in Table II of Davari et al. (2021).
 
   Several corrections have been made and can be found in the 'note' column.
-- EDA findings and design decisions: [`docs/dataset_info.md`](docs/dataset_info.md).
 
 ## References
 
