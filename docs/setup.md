@@ -8,7 +8,7 @@ Setup a fresh clone, then run every command from the repo root.
 - make
 - Java 17+
 - Docker Desktop
-- Kind
+- Kind, kubectl
 
 Make sure to give Docker sufficient memory (safe should be 12 gb)
 
@@ -43,14 +43,7 @@ make pipeline
 
 In [/infra](../infra/) create .env and fill in the following information:
 
-```bash
-POSTGRES_USER=metro
-POSTGRES_PASSWORD=choose-a-password
-POSTGRES_DB=mlflow
-HOST_DATA_DIR=$(pwd)/data
-```
-
-This can also be found in [.env.example](../infra/.env.example)
+An example can be found in [.env.example](../infra/.env.example)
 
 ## 7. Start docker and train the first model
 
