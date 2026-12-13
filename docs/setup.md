@@ -36,6 +36,11 @@ make data
 ```bash
 make lint
 make test
+```
+
+Optionally test the full pipeline:
+
+```bash
 make pipeline
 ```
 
@@ -52,7 +57,7 @@ make docker-up
 make train
 ```
 
-The API will start without a model. It checks for a new champion model every 60s, so give it a minute 
+The API will start without a model. It checks for a new champion model every 60s, so give it a minute. 
 | Service | URL | Notes |
 |---------|-----|-------|
 | API | http://localhost:8000/docs | `/health` = alive, `/ready` = model loaded |
@@ -82,7 +87,7 @@ docker compose -f infra/docker-compose.yaml exec airflow \
 ```
 
 Unless you have an insane amount of ram, use one active run...
-Look at the UI how progress is going, this might take anywhere from 10-20 minuntes (depending on your laptop, Mac M4 takes 10 min)
+Look at the UI how progress is going, this might take anywhere from 10-20 minutes (depending on your laptop, Mac M4 takes 10 min)
 
 ## 9. Kubernetes
 
@@ -104,7 +109,17 @@ make docker-down
 make integration
 ```
 
-## 11. Shut everything down
+## 11. Demo
+
+The full demo is in [demo_commands.md](demo_commands.md). It assumes steps 7–9 are done.
+
+What it shows:
+- `scripts/replay.py` replays July 2020 as if it were live: every 5-minute step, it sends the last 90 minutes of readings to `/predict`.
+- In Grafana (http://localhost:3000) the failure probability rises around the 15 July air leak, and the drift panel shows the weekly PSI from the Pushgateway.
+- Stopping the API container fires the `ApiDown` alert in Alertmanager (http://localhost:9093), and it resolves when the API comes back.
+- Deleting a pod on kind: Kubernetes starts a new one and the replay keeps going.
+
+## 12. Shut everything down
 
 
 ```bash
