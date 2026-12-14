@@ -14,6 +14,7 @@ docker compose -f infra/docker-compose.yaml run --rm pipeline python -m metro_ap
 # actual demo
 uv run python scripts/replay.py
 docker compose -f infra/docker-compose.yaml stop app
+# wait for bit more than a minute to see alert firing
 docker compose -f infra/docker-compose.yaml start app
 API_URL=http://localhost:8001/predict uv run python scripts/replay.py --start "2020-07-15 12:00" --end "2020-07-15 16:00"
 kubectl get pods -w
