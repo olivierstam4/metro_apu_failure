@@ -251,8 +251,8 @@
                 "kind": "ElementReference",
                 "name": "panel-1"
               },
-              "height": 8,
-              "width": 10,
+              "height": 13,
+              "width": 9,
               "x": 0,
               "y": 0
             }
@@ -264,9 +264,9 @@
                 "kind": "ElementReference",
                 "name": "panel-2"
               },
-              "height": 8,
-              "width": 14,
-              "x": 10,
+              "height": 13,
+              "width": 15,
+              "x": 9,
               "y": 0
             }
           }
