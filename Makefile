@@ -1,4 +1,4 @@
-TAG = $(shell git rev-parse --short HEAD)
+TAG := $(shell git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S)
 .PHONY: setup lint format test data pipeline docker-build docker-up docker-down train logs cluster-up cluster-down integration-up integration-down integration
 
 setup:
