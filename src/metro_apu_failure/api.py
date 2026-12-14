@@ -92,6 +92,7 @@ max_reading_gap_histogram = Histogram(
 probability_gauge = Gauge(f"{APP_NAME}_failure_probability", "Failure prob latest prediction")
 window_end_gauge = Gauge(f"{APP_NAME}_window_end_timestamp_seconds", "end time of latest window")
 oil_temperature_gauge = Gauge(f"{APP_NAME}_oil_temperature", "Mean oil temperature of the latest window")
+threshold_gauge = Gauge(f"{APP_NAME}_alarm_threshold", "Alarm threshold for failure probability")
 
 
 @app.get("/")
@@ -124,6 +125,7 @@ def get_model() -> Model:
     if _model is None:
         _model = load_champion()
     model_info.info({"version": str(_model.version), "model_name": MODEL_NAME})
+    threshold_gauge.set(_model.threshold)
     return _model
 
 
@@ -149,6 +151,7 @@ def reload_champion() -> dict:
     new_model = load_champion()
     _model = new_model
     model_info.info({"version": str(_model.version), "model_name": MODEL_NAME})
+    threshold_gauge.set(_model.threshold)
     logger.info(f"Reloaded model version {latest_version} (previous version {previous_version})")
     return {"status": "reloaded", "current_version": _model.version, "previous_version": previous_version}
 

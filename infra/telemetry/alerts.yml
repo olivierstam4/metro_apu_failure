@@ -30,3 +30,11 @@ groups:
           severity: warning
         annotations:
           summary: "Drift job has not pushed for {{ $value | humanizeDuration }}"
+
+      - alert: LeakSuspected
+        expr: metro_failure_probability > metro_alarm_threshold
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Air leak suspected on {{ $labels.instance }}: probability {{ $value | printf \"%.2f\" }}"
