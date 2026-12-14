@@ -46,9 +46,7 @@ make pipeline
 
 ## 6. Create local environment file
 
-In [/infra](../infra/) create .env and fill in the following information:
-
-An example can be found in [.env.example](../infra/.env.example)
+In [/infra](../infra/) edit the information in [.env.example](../infra/.env.example) and renamen it to `.env`.
 
 ## 7. Start docker and train the first model
 

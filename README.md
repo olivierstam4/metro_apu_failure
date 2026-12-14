@@ -26,14 +26,13 @@ make cluster-up                          # the API on a kind cluster (port 8001)
 ```
 
 ## Pipeline 
-`make pipeline` runs these steps locally, `make train` in docker in order:
+`make pipeline` (locally) and `make train` (in Docker) run steps 1–5. Steps 6 and 7 run daily in Airflow.
  
 1. **Bronze:** reads the raw CSV, fixes the types, and saves it as Parquet (one folder per day).
 2. **Silver:** adds quality flags for gaps, warm-up after the train was off, and frozen sensors. Nothing gets deleted, bad rows are only marked.
 3. **Gold:** turns the readings into 60-minute windows (a new one every 5 minutes) with 12 features each, like how much of the hour the compressor was loading or how hot the oil got.
 4. **Training set:** adds the labels from the failure reports, drops what the model shouldn't learn from (February, recovery periods, unclear episodes), and splits by time: train Mar–May, validation June, test Jul–Aug.
-5. **Train:** trains a RandomForest, compares it with a simple rule (loading more than 90% of the hour, purely to see if ML adds anything), and saves it in MLflow as the `champion` model.
-Bronze, silver and gold use PySpark. The training set and the model use pandas and scikit-learn.
+5. **Train:** trains a RandomForest, picks the alarm threshold on June, and registers the model in MLflow. It only becomes `champion` if it detects at least as many test events as the current champion, with no more false alarms per week.
 6. **Score (daily):** writes the champion's predictions for one day to `data/predictions/`.
 7. **Drift (daily):** compares the last 7 days of windows with the champion's training data and pushes the PSI to Prometheus.
 
@@ -59,7 +58,7 @@ The Grafana dashboard shows the model version, whether the APIs are up, the fail
 |---|---|
 | `ApiDown` | the Compose API can't be scraped for 1 minute |
 | `DataQualityIssues` | more than 0.05 rejected requests per second over 5 minutes |
-| `HighPSI` | the weekly PSI of `avg_loading` is above 2.0 (for temperature drifts throughout the year) |
+| `HighPSI` | the weekly PSI of `avg_loading` is above 2.0, the 95th percentile over the training weeks |
 | `DriftJobStale` | the drift job hasn't been completed for 25h |
 
 ## DTAP
@@ -92,6 +91,7 @@ make integration
 - **When to use a new model?** A new model only becomes champion if it detects more test events than the current one, or the same number with no more false alarms per week. Both are evaluated on the same test set.
 - **Liveness vs readiness** `/health` says the process is alive, `/ready` says it can serve. Kubernetes restarts a dead pod but only sends traffic to a ready one.
 - **Weekly drift, calibrated on training data.** Daily PSI was too noisy (overlapping windows, daily operating patterns), so drift compares a 7-day window with the champion's training data. The threshold is the 95th percentile of PSI over training weeks (2.0). Oil temperature is shown but not alerted on, because it changes with the season.
+- **Same feature code online and offline.** The API builds its windows with the same silver and gold functions as the pipeline (`add_quality_flags`, `add_load_starts`, `make_windows`), so serving can't drift away from training.
 
 Data decisions can be found in: [docs/dataset_info.md](docs/dataset_info.md).
 
