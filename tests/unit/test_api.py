@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 from metro_apu_failure import api
 from metro_apu_failure.config import FEATURES
@@ -110,8 +111,8 @@ def test_not_ready_without_model():
 
 
 def test_reload_with_new_model():
-    old = Mock(version="1")
-    new = Mock(version="2")
+    old = Mock(version="1", threshold=0.5)
+    new = Mock(version="2", threshold=0.2)
     with (
         patch.object(api, "_model", old),
         patch("metro_apu_failure.api.check_model_version", return_value="2"),
@@ -120,6 +121,16 @@ def test_reload_with_new_model():
         response = client.post("/reload_model")
         assert api._model is new
         assert response.json() == {"status": "reloaded", "current_version": "2", "previous_version": "1"}
+        assert REGISTRY.get_sample_value("metro_alarm_threshold") == 0.2
+
+
+def test_check_threshold():
+    with (
+        patch.object(api, "_model", None),
+        patch("metro_apu_failure.api.load_champion", return_value=Mock(version="7", threshold=0.3)),
+    ):
+        api.get_model()
+        assert REGISTRY.get_sample_value("metro_alarm_threshold") == 0.3
 
 
 def test_reload_same_model():
