@@ -52,7 +52,7 @@ The API also checks for a new champion by itself every `RELOAD_INTERVAL_SECS` se
 
 ## Monitoring and alerts
 
-The Grafana dashboard shows the model version, whether the APIs are up, the failure probability, predictions, data quality, the input data (loading, oil temperature, gaps between readings), drift and the firing alerts.
+The Grafana dashboard shows the model version, whether the APIs are up, the failure probability, predictions, data quality, the input data (loading, oil temperature, gaps between readings), drift and the firing alerts. A second dashboard, *Metro APU operator view*, is for the maintenance crew: a green or red status and the compressor loading.
 
 | Alert | Fires when |
 |---|---|

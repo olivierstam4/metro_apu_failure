@@ -107,6 +107,7 @@ services:
       - "./telemetry/grafana.yml:/etc/grafana/provisioning/datasources/prometheus.yml"
       - "./telemetry/grafana_dashboards.yml:/etc/grafana/provisioning/dashboards/metro.yml"
       - "./telemetry/grafana_dashboard.json:/etc/grafana/provisioning/dashboards/metro.json"
+      - "./telemetry/grafana_operator_dashboard.json:/etc/grafana/provisioning/dashboards/operator.json"
 
   airflow:
     image: apache/airflow:3.1.0-python3.10
