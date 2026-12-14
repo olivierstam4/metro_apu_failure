@@ -45,7 +45,7 @@ MAX_MISSING = pd.Timedelta(
 
 
 def poll_for_new_champion(stop: threading.Event) -> None:
-    """Every interval, switch to a new champion if there is one. Errors are logged, never fatal."""
+    """Every interval, switch to a new champion if there is one. Returns error if reload fails, does not stop API"""
     while not stop.wait(RELOAD_INTERVAL_SECS):
         try:
             reload_champion()
